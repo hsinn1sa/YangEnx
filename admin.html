@@ -192,6 +192,11 @@
   }
   input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
   input::placeholder, textarea::placeholder { color: #4d4d5e; }
+  textarea {
+    resize: vertical;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
 
   /* 防範瀏覽器自動填入 (Autofill) 導致輸入框變黃色的問題 */
   input:-webkit-autofill,
