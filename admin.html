@@ -18,6 +18,70 @@
     --amber: #f0b429;
   }
   * { box-sizing: border-box; }
+
+  /* 自訂選取反白色彩（符合 YangEnx 賽博微光主題，取代瀏覽器死板藍色色塊） */
+  ::selection {
+    background: rgba(34, 211, 238, 0.35);
+    color: #ffffff;
+  }
+  ::-moz-selection {
+    background: rgba(34, 211, 238, 0.35);
+    color: #ffffff;
+  }
+
+  /* ---------------- 全局極簡賽博膠囊滑桿 (側邊垂直 + 表格橫向 Custom Sleek Scrollbar) ---------------- */
+  /* 適用 Firefox */
+  html, body, * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  }
+  /* 適用 Chrome, Edge, Safari (覆蓋整個瀏覽器側邊垂直滑桿與所有橫向滾動容器) */
+  ::-webkit-scrollbar,
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track,
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.28);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb,
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: all 0.25s ease;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  html::-webkit-scrollbar-thumb:hover,
+  body::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, var(--purple), var(--cyan));
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+  }
+  ::-webkit-scrollbar-thumb:active,
+  html::-webkit-scrollbar-thumb:active,
+  body::-webkit-scrollbar-thumb:active {
+    background: var(--cyan);
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.85);
+  }
+  ::-webkit-scrollbar-corner,
+  html::-webkit-scrollbar-corner,
+  body::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* 徹底消滅側邊與橫向任何三角箭頭按鈕 (▲ / ▼ / ◄ / ►) */
+  ::-webkit-scrollbar-button,
+  html::-webkit-scrollbar-button,
+  body::-webkit-scrollbar-button {
+    display: none !important;
+    width: 0;
+    height: 0;
+  }
+
   body {
     margin: 0;
     background: var(--bg);
@@ -29,8 +93,72 @@
     font-family: -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+
+  /* 僅允許真正需要選取與複製的資料文字反白選取（輸入框、文字框、卡密、數值、表格資料等） */
+  input, textarea, [contenteditable="true"] {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+  }
+  .selectable, .key-cell, .value-text, tbody td, code, pre {
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+  }
+
+  /* 確保所有 UI 操作元素（按鈕、標題、表頭、卡片標籤、開關、導航等）皆不可選取 */
+  header, .logo, .nav-tabs-wrapper, .tab-btn, .btn, .icon-btn, label,
+  .stat-card, .stat-label, .stat-value, thead th, .panel h2, .panel h3,
+  .modal-header, .badge, .online-dot, .toggle-switch, .expiry-quick button,
+  tbody td button, tbody td .btn, tbody td .badge, tbody td .online-dot, tbody td .action-group {
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+
+  /* 防止圖片與 SVG 圖示在拖曳時產生殘影或被選取 */
+  img, svg {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
   }
   a { color: inherit; }
+
+  /* ---------------- 動態極光背景氛圍 (Ambient Glow Orbs) ---------------- */
+  .ambient-glow {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(100px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.12;
+  }
+  .ambient-glow-1 {
+    top: -80px; left: -80px; width: 420px; height: 420px;
+    background: radial-gradient(circle, var(--cyan) 0%, rgba(34,211,238,0) 70%);
+    animation: floatOrb1 20s ease-in-out infinite alternate;
+  }
+  .ambient-glow-2 {
+    bottom: 60px; right: -100px; width: 480px; height: 480px;
+    background: radial-gradient(circle, var(--purple) 0%, rgba(168,85,247,0) 70%);
+    animation: floatOrb2 25s ease-in-out infinite alternate;
+  }
+  @keyframes floatOrb1 {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(50px, 30px) scale(1.12); }
+    100% { transform: translate(15px, 60px) scale(0.96); }
+  }
+  @keyframes floatOrb2 {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-40px, -25px) scale(1.08); }
+    100% { transform: translate(-25px, -50px) scale(1.03); }
+  }
 
   /* ---------------- Login screen ---------------- */
   #login-screen {
@@ -95,10 +223,40 @@
     font-weight: 600;
     cursor: pointer;
     color: #fff;
-    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, opacity 0.2s ease;
   }
-  .btn-gradient { background: linear-gradient(90deg, var(--purple), var(--cyan)); }
-  .btn-gradient:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn:active {
+    transform: scale(0.96) !important;
+  }
+  .btn-gradient {
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+    box-shadow: 0 4px 14px rgba(168, 85, 247, 0.25);
+  }
+  .btn-gradient:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(34, 211, 238, 0.35);
+  }
+  .btn-gradient::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -80%;
+    width: 50%;
+    height: 200%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+    transform: rotate(30deg);
+    pointer-events: none;
+    animation: btnShimmer 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @keyframes btnShimmer {
+    0% { left: -80%; opacity: 0; }
+    20% { opacity: 1; }
+    40% { left: 140%; opacity: 0; }
+    100% { left: 140%; opacity: 0; }
+  }
   .btn-ghost { background: #1a1a24; color: var(--text-dim); }
   .btn-ghost:hover { color: var(--text); }
   .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 5px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
@@ -130,11 +288,12 @@
     border-radius: 12px;
     padding: 24px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(46, 204, 154, 0.12);
-    animation: fadeInModal 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: springPop 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   }
-  @keyframes fadeInModal {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
+  @keyframes springPop {
+    0% { opacity: 0; transform: scale(0.88); }
+    65% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 1; transform: scale(1); }
   }
   .modal-header {
     display: flex;
@@ -484,13 +643,29 @@
     border-left: 3px solid var(--cyan);
     border-radius: 8px;
     padding: 18px 20px;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
+  }
+  .stat-card:hover {
+    transform: translateY(-4px);
   }
   .stat-card.total { border-left-color: var(--purple); }
+  .stat-card.total:hover {
+    box-shadow: 0 12px 28px rgba(168, 85, 247, 0.22), 0 0 0 1px rgba(168, 85, 247, 0.35);
+  }
   .stat-card.active { border-left-color: var(--green); }
+  .stat-card.active:hover {
+    box-shadow: 0 12px 28px rgba(46, 204, 154, 0.22), 0 0 0 1px rgba(46, 204, 154, 0.35);
+  }
   .stat-card.expired { border-left-color: var(--red); }
+  .stat-card.expired:hover {
+    box-shadow: 0 12px 28px rgba(241, 70, 104, 0.22), 0 0 0 1px rgba(241, 70, 104, 0.35);
+  }
   .stat-card.online { border-left-color: var(--amber); }
+  .stat-card.online:hover {
+    box-shadow: 0 12px 28px rgba(240, 180, 41, 0.22), 0 0 0 1px rgba(240, 180, 41, 0.35);
+  }
   .stat-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
-  .stat-value { font-size: 28px; font-weight: 700; }
+  .stat-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
   /* ---------------- Toggle switch ---------------- */
   .toggle-switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
@@ -507,9 +682,34 @@
   .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
 
   /* ---------------- Online indicator ---------------- */
-  .online-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-  .online-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); }
-  .online-dot.on .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .online-dot { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+  .online-dot .dot-wrapper {
+    position: relative;
+    width: 10px;
+    height: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .online-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); position: relative; z-index: 2; }
+  .online-dot .pulse-ring {
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1.5px solid var(--green);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .online-dot.on .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .online-dot.on .pulse-ring {
+    animation: radarPulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  @keyframes radarPulse {
+    0% { transform: scale(0.6); opacity: 0.9; }
+    50% { opacity: 0.5; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
   .online-dot.on { color: var(--green); }
   .online-dot.off { color: var(--text-dim); }
 
@@ -520,6 +720,11 @@
     border-radius: 10px;
     padding: 24px;
     margin-bottom: 24px;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .panel:hover {
+    border-color: rgba(34, 211, 238, 0.22);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
   }
   .panel h2 {
     font-size: 16px;
@@ -634,6 +839,10 @@
 </style>
 </head>
 <body>
+
+<!-- 動態極光背景球 -->
+<div class="ambient-glow ambient-glow-1"></div>
+<div class="ambient-glow ambient-glow-2"></div>
 
 <!-- Login Screen -->
 <div id="login-screen">
@@ -1881,10 +2090,30 @@
     } catch (err) {}
   }
 
+  function animateValue(el, start, end, duration = 650) {
+    if (!el) return;
+    if (start === end) { el.textContent = end; return; }
+    let startTimestamp = null;
+    const step = (timestamp) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      const easeProgress = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.floor(easeProgress * (end - start) + start);
+      if (progress < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        el.textContent = end;
+      }
+    };
+    window.requestAnimationFrame(step);
+  }
+
   async function fetchOnline() {
     try {
       onlineUsersList = await apiFetch("/api/admin/online");
-      document.getElementById("stat-online").textContent = onlineUsersList.length;
+      const el = document.getElementById("stat-online");
+      const curr = parseInt(el.textContent) || 0;
+      animateValue(el, curr, onlineUsersList.length, 500);
       renderOnlineTable();
     } catch (err) {}
   }
@@ -1893,9 +2122,18 @@
     const total = allKeys.length;
     const active = allKeys.filter(k => k.status === "active" && new Date(k.expires_at) > new Date()).length;
     const expired = total - active;
-    document.getElementById("stat-total").textContent = total;
-    document.getElementById("stat-active").textContent = active;
-    document.getElementById("stat-expired").textContent = expired;
+
+    const elTotal = document.getElementById("stat-total");
+    const elActive = document.getElementById("stat-active");
+    const elExpired = document.getElementById("stat-expired");
+
+    const currTotal = parseInt(elTotal.textContent) || 0;
+    const currActive = parseInt(elActive.textContent) || 0;
+    const currExpired = parseInt(elExpired.textContent) || 0;
+
+    animateValue(elTotal, currTotal, total);
+    animateValue(elActive, currActive, active);
+    animateValue(elExpired, currExpired, expired);
   }
 
   function renderTable() {
@@ -1923,7 +2161,7 @@
           <td>${escapeHtml(appName)}</td>
           <td>${escapeHtml(k.username)}</td>
           <td><span class="hwid-tag">${k.hwid ? '已綁定 (' + k.max_devices + '台)' : '未綁定'}</span></td>
-          <td><span class="online-dot ${isOnline ? 'on' : 'off'}"><span class="dot"></span>${isOnline ? '在線' : '離線'}</span></td>
+          <td><span class="online-dot ${isOnline ? 'on' : 'off'}"><span class="dot-wrapper"><span class="pulse-ring"></span><span class="dot"></span></span>${isOnline ? '在線' : '離線'}</span></td>
           <td style="${isExpired ? 'color:var(--red); font-weight:600;' : ''}">
             ${new Date(k.expires_at).toLocaleString("zh-TW")}
             ${isExpired ? '<span style="display:inline-block; margin-left:4px; font-size:11px; background:#f1466822; color:var(--red); padding:1px 5px; border-radius:4px; font-weight:600;">已過期</span>' : ''}
@@ -2464,7 +2702,7 @@
     const appMap = new Map(allApps.map(a => [a.id, a.name]));
     tbody.innerHTML = onlineUsersList.map(u => `
       <tr>
-        <td class="key-cell">${u.license_key}</td>
+        <td class="key-cell"><span style="display:inline-flex; align-items:center; gap:6px;"><span class="online-dot on"><span class="dot-wrapper"><span class="pulse-ring"></span><span class="dot"></span></span></span>${u.license_key}</span></td>
         <td>${escapeHtml(appMap.get(u.app_id) || u.app_id)}</td>
         <td>${escapeHtml(u.username)}</td>
         <td><span class="hwid-tag">${u.hwid || '-'}</span></td>
