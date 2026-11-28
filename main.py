@@ -32,6 +32,7 @@ from datetime import datetime, timezone, timedelta
 from collections import defaultdict, deque
 from typing import Optional, Dict, List, Tuple
 
+import urllib.request
 from fastapi import (
     FastAPI, HTTPException, Header, Depends, WebSocket,
     WebSocketDisconnect, Query, UploadFile, File, Form, Response, Request
@@ -51,6 +52,10 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY") or ""
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
 ADMIN_TOKEN2 = os.environ.get("ADMIN_TOKEN2", "")
+ADMIN_DISCORD_WEBHOOK_URL = os.environ.get(
+    "ADMIN_DISCORD_WEBHOOK_URL",
+    "https://discord.com/api/webhooks/1576314369501958174/qcr8pG5YqVhpWKL6UJUTksY0Th_jfKI9Cbkahf8Am_HVvtEUN9J49vFMhzwBoICU7tZu"
+)
 
 # [v2] 管理員 1（最高權限）：可放多組 Token（用逗號分隔）
 ADMIN_TOKENS: List[str] = [t.strip() for t in ADMIN_TOKEN.split(",") if t.strip()]
@@ -540,6 +545,56 @@ def verify_download_authorization(app_id: str, license_key: Optional[str], hwid:
         if hwid_status != "ok":
             raise HTTPException(status_code=403, detail=f"無下載權限：{hwid_msg}")
 
+
+def send_discord_webhook_sync(embed_payload: dict):
+    """同步發送 Discord Webhook（在後台 thread 執行，避免阻斷 API 流程）"""
+    if not ADMIN_DISCORD_WEBHOOK_URL:
+        return
+    try:
+        data = json.dumps(embed_payload).encode("utf-8")
+        req = urllib.request.Request(
+            ADMIN_DISCORD_WEBHOOK_URL,
+            data=data,
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": "YangEnx-License-Server/1.0"
+            },
+            method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            pass
+    except Exception as e:
+        print(f"[Discord Webhook Error] {e}")
+
+def notify_admin_login(role: str, ip: str, user_agent: str = ""):
+    """非同步推送管理員登入成功日誌至 Discord Webhook"""
+    now_taipei = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
+    is_admin1 = (role == "admin1")
+    title = "🛡️ 管理員登入安全日誌"
+    role_name = "管理員 1 (最高權限)" if is_admin1 else "管理員 2 (受限權限)"
+    color = 0x00d4ff if is_admin1 else 0xffb347  # Cyan for admin1, Amber for admin2
+
+    embed = {
+        "title": title,
+        "description": f"檢測到 **{role_name}** 成功通過身分驗證進入管理後台。",
+        "color": color,
+        "fields": [
+            {"name": "管理員身分", "value": f"`{role_name}`", "inline": True},
+            {"name": "客戶端 IP", "value": f"`{ip}`", "inline": True},
+            {"name": "登入時間 (UTC+8)", "value": f"`{now_taipei}`", "inline": True},
+            {"name": "User-Agent", "value": f"```{user_agent[:250] if user_agent else 'Unknown'}```", "inline": False}
+        ],
+        "footer": {
+            "text": "YangEnx License Security Audit"
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    payload = {
+        "username": "YangEnx 安全日誌",
+        "embeds": [embed]
+    }
+    # 在非同步執行緒發送，不阻礙 HTTP 請求
+    threading.Thread(target=send_discord_webhook_sync, args=(payload,), daemon=True).start()
 
 def log_event(actor: str, event: str, detail: str = "", hwid: str = "", ip_address: str = ""):
     if not supabase:
@@ -1500,11 +1555,26 @@ def heartbeat(req: HeartbeatRequest, request: Request):
 # 後台管理 API - 應用程式與 key 管理
 # ------------------------------------------------------------------
 @app.get("/api/admin/role")
-def get_admin_role_info(role: str = Depends(require_any_admin)):
-    """回傳當前管理員身分：'admin1'（管理員 1）或 'admin2'（管理員 2）"""
+def get_admin_role_info(request: Request, role: str = Depends(require_any_admin)):
+    """回傳當前管理員身分：'admin1'（管理員 1）或 'admin2'（管理員 2），並發送登入成功通知"""
+    client_ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
+    role_name = "管理員 1" if role == "admin1" else "管理員 2"
+
+    # 寫入 Supabase 資料庫日誌
+    log_event(
+        actor=role_name,
+        event="ADMIN_LOGIN",
+        detail=f"{role_name} 登入成功",
+        ip_address=client_ip
+    )
+
+    # 推送至 Discord Webhook
+    notify_admin_login(role, client_ip, ua)
+
     return {
         "role": role,
-        "name": "管理員 1" if role == "admin1" else "管理員 2"
+        "name": role_name
     }
 
 @app.post("/api/admin/apps", dependencies=[Depends(require_admin)])
