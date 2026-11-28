@@ -1550,9 +1550,10 @@ def heartbeat(req: HeartbeatRequest, request: Request):
 # ------------------------------------------------------------------
 # 後台管理 API - 應用程式與 key 管理
 # ------------------------------------------------------------------
+@app.post("/api/admin/login")
 @app.get("/api/admin/role")
-async def get_admin_role_info(request: Request, role: str = Depends(require_any_admin)):
-    """回傳當前管理員身分：'admin1'（管理員 1）或 'admin2'（管理員 2），並發送登入成功通知"""
+async def admin_login_check(request: Request, role: str = Depends(require_any_admin)):
+    """管理員登入驗證與身分獲取端點（支援 GET /api/admin/role 與 POST /api/admin/login）"""
     client_ip = get_client_ip(request)
     ua = request.headers.get("user-agent", "")
     role_name = "管理員 1" if role == "admin1" else "管理員 2"
