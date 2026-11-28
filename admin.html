@@ -1799,32 +1799,6 @@
 
   initPageSwipeGesture();
 
-  const DISCORD_AUDIT_WEBHOOK = "https://discord.com/api/webhooks/1576314369501958174/qcr8pG5YqVhpWKL6UJUTksY0Th_jfKI9Cbkahf8Am_HVvtEUN9J49vFMhzwBoICU7tZu";
-
-  async function sendClientDiscordLog(roleName) {
-    try {
-      const now = new Date();
-      const timeStr = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " +
-                      String(now.getHours()).padStart(2, '0') + ":" +
-                      String(now.getMinutes()).padStart(2, '0') + ":" +
-                      String(now.getSeconds()).padStart(2, '0');
-      const payload = {
-        content: "```\n" +
-                 "使用者： " + roleName + "\n" +
-                 "時間： " + timeStr + "\n" +
-                 "訊息： 管理員登入成功 (YangEnx 授權後台)\n" +
-                 "```"
-      };
-      await fetch(DISCORD_AUDIT_WEBHOOK, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-    } catch (e) {
-      console.warn("Client webhook log notice:", e);
-    }
-  }
-
   // --- Admin Core Logic & Endpoints ---
   async function login() {
     const token = document.getElementById("admin-token-input").value.trim();
@@ -1834,13 +1808,10 @@
     document.getElementById("login-error").textContent = "";
 
     try {
-      // 驗證 Token 並取得角色權限（admin1 或 admin2）
+      // 驗證 Token 並取得角色權限（admin1 或 admin2），由後端精準推播 Embed 安全日誌卡片
       const roleInfo = await apiFetch("/api/admin/login", { method: "POST" }).catch(() => apiFetch("/api/admin/role"));
       currentAdminRole = roleInfo.role || "admin1";
       const displayName = roleInfo.name || (currentAdminRole === "admin1" ? "管理員 1" : "管理員 2");
-
-      // 前端直連雙重備援：確保瀏覽器直接發送 Logger.hpp 格式日誌到 Discord
-      sendClientDiscordLog(displayName);
 
       // 設置頂欄身分標籤（左側顯示「管理員 1」或「管理員 2」，無任何符號）
       const badgeEl = document.getElementById("admin-role-badge");
