@@ -33,6 +33,7 @@ from collections import defaultdict, deque
 from typing import Optional, Dict, List, Tuple
 
 import urllib.request
+import httpx
 from fastapi import (
     FastAPI, HTTPException, Header, Depends, WebSocket,
     WebSocketDisconnect, Query, UploadFile, File, Form, Response, Request
@@ -546,33 +547,29 @@ def verify_download_authorization(app_id: str, license_key: Optional[str], hwid:
             raise HTTPException(status_code=403, detail=f"無下載權限：{hwid_msg}")
 
 
-def send_discord_webhook_sync(embed_payload: dict):
-    """同步發送 Discord Webhook（在後台 thread 執行，避免阻斷 API 流程）"""
+async def send_discord_webhook_async(payload: dict):
+    """使用 httpx 非同步發送 Discord Webhook，確保在 Render 環境穩定送達"""
     if not ADMIN_DISCORD_WEBHOOK_URL:
         return
     try:
-        data = json.dumps(embed_payload).encode("utf-8")
-        req = urllib.request.Request(
-            ADMIN_DISCORD_WEBHOOK_URL,
-            data=data,
-            headers={
-                "Content-Type": "application/json",
-                "User-Agent": "YangEnx-License-Server/1.0"
-            },
-            method="POST"
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            pass
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            resp = await client.post(
+                ADMIN_DISCORD_WEBHOOK_URL,
+                json=payload,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+            )
+            if resp.status_code not in (200, 204):
+                print(f"[Discord Webhook Warning] Status: {resp.status_code}, Resp: {resp.text}")
     except Exception as e:
         print(f"[Discord Webhook Error] {e}")
 
-def notify_admin_login(role: str, ip: str, user_agent: str = ""):
+async def notify_admin_login(role: str, ip: str, user_agent: str = ""):
     """非同步推送管理員登入成功日誌至 Discord Webhook"""
     now_taipei = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
     is_admin1 = (role == "admin1")
     title = "🛡️ 管理員登入安全日誌"
     role_name = "管理員 1 (最高權限)" if is_admin1 else "管理員 2 (受限權限)"
-    color = 0x00d4ff if is_admin1 else 0xffb347  # Cyan for admin1, Amber for admin2
+    color = 0x00d4ff if is_admin1 else 0xffb347  # 青色: 管理員 1, 橙色: 管理員 2
 
     embed = {
         "title": title,
@@ -593,8 +590,7 @@ def notify_admin_login(role: str, ip: str, user_agent: str = ""):
         "username": "YangEnx 安全日誌",
         "embeds": [embed]
     }
-    # 在非同步執行緒發送，不阻礙 HTTP 請求
-    threading.Thread(target=send_discord_webhook_sync, args=(payload,), daemon=True).start()
+    await send_discord_webhook_async(payload)
 
 def log_event(actor: str, event: str, detail: str = "", hwid: str = "", ip_address: str = ""):
     if not supabase:
@@ -1555,7 +1551,7 @@ def heartbeat(req: HeartbeatRequest, request: Request):
 # 後台管理 API - 應用程式與 key 管理
 # ------------------------------------------------------------------
 @app.get("/api/admin/role")
-def get_admin_role_info(request: Request, role: str = Depends(require_any_admin)):
+async def get_admin_role_info(request: Request, role: str = Depends(require_any_admin)):
     """回傳當前管理員身分：'admin1'（管理員 1）或 'admin2'（管理員 2），並發送登入成功通知"""
     client_ip = get_client_ip(request)
     ua = request.headers.get("user-agent", "")
@@ -1569,8 +1565,8 @@ def get_admin_role_info(request: Request, role: str = Depends(require_any_admin)
         ip_address=client_ip
     )
 
-    # 推送至 Discord Webhook
-    notify_admin_login(role, client_ip, ua)
+    # 推送至 Discord Webhook（直接 await 非同步發送）
+    await notify_admin_login(role, client_ip, ua)
 
     return {
         "role": role,
