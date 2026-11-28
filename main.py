@@ -1555,9 +1555,6 @@ async def admin_login_check(request: Request, role: str = Depends(require_any_ad
         ip_address=client_ip
     )
 
-    # 推送至 Discord Webhook（直接 await 非同步發送）
-    await notify_admin_login(role, client_ip, ua)
-
     return {
         "role": role,
         "name": role_name
