@@ -50,9 +50,13 @@ os.makedirs(UPLOADS_DIR, exist_ok=True)
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY") or ""
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
+ADMIN_TOKEN2 = os.environ.get("ADMIN_TOKEN2", "")
 
-# [v2] 可同時放多組 Token（用逗號分隔）→ 換 Token 時可以零停機：先新增新 Token，之後再移除舊的。
+# [v2] 管理員 1（最高權限）：可放多組 Token（用逗號分隔）
 ADMIN_TOKENS: List[str] = [t.strip() for t in ADMIN_TOKEN.split(",") if t.strip()]
+
+# 管理員 2（受限查卡/停用權限）：可放多組 Token（用逗號分隔）
+ADMIN_TOKENS2: List[str] = [t.strip() for t in ADMIN_TOKEN2.split(",") if t.strip()]
 
 # [v2] 離線租約秒數：客戶端在完全連不上伺服器時，仍可繼續使用到租約到期為止。
 #      這才是「Render 免費版偶發斷線」的正解；預設 30 分鐘，可依商業模式調整（建議 15~60 分鐘）。
@@ -112,8 +116,8 @@ async def security_headers_middleware(request: Request, call_next):
 @app.on_event("startup")
 def _startup_warnings():
     # [v2] 設定缺漏時在日誌中直接警告，避免「以為有保護其實沒有」
-    if not ADMIN_TOKENS:
-        print("[SECURITY] ADMIN_TOKEN 未設定 → 後台 API 將全部回 401（這是安全的預設值）")
+    if not ADMIN_TOKENS and not ADMIN_TOKENS2:
+        print("[SECURITY] ADMIN_TOKEN 與 ADMIN_TOKEN2 皆未設定 → 後台 API 將全部回 401（這是安全的預設值）")
     if not supabase:
         print("[SECURITY] Supabase 未初始化 → 驗證功能無法使用")
     if WORKER_HINT not in ("", "1"):
@@ -608,27 +612,31 @@ def set_app_settings(app_id: str, maintenance_mode: bool, maintenance_message: s
         # 又把資料庫裡的舊值讀回快取，後台就會顯示上一個版本（上傳後版本跳回舊的就是這個原因）。
         settings_cache.invalidate(f"app_settings:{app_id}")
 
-def require_admin(request: Request, x_admin_token: Optional[str] = Header(None)):
-    """[v2] 後台驗證強化：
-    - 缺少 Token 時回 401（v1 用 Header(...) 會回 422，等於告訴攻擊者「這個端點存在」）
-    - 用 hmac.compare_digest 做常數時間比對（避免理論上的 timing attack）
-    - 支援多組 Token 輪替（ADMIN_TOKEN=a,b）
-    - 每 IP 每分鐘限流 + 錯誤超過 10 次鎖 5 分鐘（防暴力破解）
-    """
+def get_admin_role(x_admin_token: Optional[str]) -> Optional[str]:
+    """比對 X-Admin-Token，回傳 'admin1'（最高權限）或 'admin2'（受限權限）"""
+    if not x_admin_token:
+        return None
+    if ADMIN_TOKENS and any(hmac.compare_digest(x_admin_token, t) for t in ADMIN_TOKENS):
+        return "admin1"
+    if ADMIN_TOKENS2 and any(hmac.compare_digest(x_admin_token, t) for t in ADMIN_TOKENS2):
+        return "admin2"
+    return None
+
+def require_any_admin(request: Request, x_admin_token: Optional[str] = Header(None)) -> str:
+    """[RBAC] 允許管理員 1 與管理員 2 通過身分驗證，並回傳當前 role"""
     ip = get_client_ip(request)
     ok, retry = admin_limiter.allow(f"admin:{ip}")
     if not ok:
         _too_many(retry, "後台請求過於頻繁")
 
-    if not ADMIN_TOKENS:
-        raise HTTPException(status_code=401, detail="Unauthorized: ADMIN_TOKEN not configured")
+    if not ADMIN_TOKENS and not ADMIN_TOKENS2:
+        raise HTTPException(status_code=401, detail="Unauthorized: No Admin Tokens configured")
     if not x_admin_token:
         raise HTTPException(status_code=401, detail="Unauthorized: Missing X-Admin-Token")
 
-    matched = any(hmac.compare_digest(x_admin_token, t) for t in ADMIN_TOKENS)
-    if not matched:
+    role = get_admin_role(x_admin_token)
+    if not role:
         ok_fail, retry_fail = admin_fail_limiter.allow(f"fail:{ip}")
-        # 注意：allow() 會在「還沒滿」時消耗一次；滿了才擋
         if not ok_fail:
             raise HTTPException(
                 status_code=429,
@@ -636,6 +644,14 @@ def require_admin(request: Request, x_admin_token: Optional[str] = Header(None))
                 headers={"Retry-After": str(retry_fail)},
             )
         raise HTTPException(status_code=401, detail="Unauthorized: Invalid Admin Token")
+    return role
+
+def require_admin(request: Request, x_admin_token: Optional[str] = Header(None)) -> str:
+    """[RBAC] 僅限管理員 1（最高權限）執行，管理員 2 調用直接擋 403"""
+    role = require_any_admin(request, x_admin_token)
+    if role != "admin1":
+        raise HTTPException(status_code=403, detail="權限不足：此操作僅限管理員1執行")
+    return role
 
 def _random_token(length: int, alphabet: str) -> str:
     return "".join(secrets.choice(alphabet) for _ in range(length))
@@ -1483,6 +1499,14 @@ def heartbeat(req: HeartbeatRequest, request: Request):
 # ------------------------------------------------------------------
 # 後台管理 API - 應用程式與 key 管理
 # ------------------------------------------------------------------
+@app.get("/api/admin/role")
+def get_admin_role_info(role: str = Depends(require_any_admin)):
+    """回傳當前管理員身分：'admin1'（管理員 1）或 'admin2'（管理員 2）"""
+    return {
+        "role": role,
+        "name": "管理員 1" if role == "admin1" else "管理員 2"
+    }
+
 @app.post("/api/admin/apps", dependencies=[Depends(require_admin)])
 def create_application(req: CreateApplicationRequest):
     name = req.name.strip()
@@ -1508,10 +1532,14 @@ def create_application(req: CreateApplicationRequest):
             raise HTTPException(status_code=500, detail=f"建立失敗：{e}")
     raise HTTPException(status_code=500, detail="產生唯一識別碼失敗，請再試一次")
 
-@app.get("/api/admin/apps", dependencies=[Depends(require_admin)])
-def list_applications():
+@app.get("/api/admin/apps")
+def list_applications(role: str = Depends(require_any_admin)):
     res = supabase.table("license_applications").select("*").order("created_at", desc=True).execute()
-    return res.data
+    data = res.data or []
+    if role == "admin2":
+        # 防破解安全策略：管理員 2 絕不回傳 app_secret 與 owner_id，僅提供篩選所需之 id, name, app_type
+        return [{"id": item["id"], "name": item["name"], "app_type": item.get("app_type", "dll")} for item in data]
+    return data
 
 @app.patch("/api/admin/apps/{app_id}/toggle-type", dependencies=[Depends(require_admin)])
 def toggle_app_type(app_id: str):
@@ -1570,7 +1598,7 @@ def create_key(req: CreateKeyRequest):
         raise HTTPException(status_code=500, detail=f"建立失敗：{e}")
     return res.data[0]
 
-@app.get("/api/admin/keys", dependencies=[Depends(require_admin)])
+@app.get("/api/admin/keys", dependencies=[Depends(require_any_admin)])
 def list_keys(app_id: Optional[str] = Query(None)):
     query = supabase.table("license_keys").select("*, applications:license_applications(name, owner_id)").order("id", desc=True)
     if app_id:
@@ -1578,7 +1606,7 @@ def list_keys(app_id: Optional[str] = Query(None)):
     res = query.execute()
     return res.data
 
-@app.patch("/api/admin/keys/{key_id}/disable", dependencies=[Depends(require_admin)])
+@app.patch("/api/admin/keys/{key_id}/disable", dependencies=[Depends(require_any_admin)])
 async def disable_key(key_id: int):
     res = supabase.table("license_keys").select("license_key").eq("id", key_id).execute()
     supabase.table("license_keys").update({"status": "disabled"}).eq("id", key_id).execute()
@@ -1586,7 +1614,7 @@ async def disable_key(key_id: int):
         await push_status_to_key(res.data[0]["license_key"], "disabled", "此卡密已被停用")
     return {"ok": True}
 
-@app.patch("/api/admin/keys/{key_id}/enable", dependencies=[Depends(require_admin)])
+@app.patch("/api/admin/keys/{key_id}/enable", dependencies=[Depends(require_any_admin)])
 def enable_key(key_id: int):
     supabase.table("license_keys").update({"status": "active"}).eq("id", key_id).execute()
     return {"ok": True}
@@ -1660,7 +1688,7 @@ async def delete_key(key_id: int):
     supabase.table("license_keys").delete().eq("id", key_id).execute()
     return {"ok": True}
 
-@app.get("/api/admin/online", dependencies=[Depends(require_admin)])
+@app.get("/api/admin/online", dependencies=[Depends(require_any_admin)])
 def get_online():
     clean_active_connections()
 

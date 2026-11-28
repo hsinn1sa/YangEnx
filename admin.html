@@ -340,6 +340,35 @@
     font-size: 13px;
     cursor: pointer;
   }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .admin-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    user-select: none;
+  }
+  .admin-role-badge.role-admin1 {
+    color: var(--cyan);
+    border-color: rgba(0, 212, 255, 0.35);
+    background: rgba(0, 212, 255, 0.08);
+  }
+  .admin-role-badge.role-admin2 {
+    color: var(--amber);
+    border-color: rgba(255, 179, 71, 0.35);
+    background: rgba(255, 179, 71, 0.08);
+  }
 
   /* ---------------- Floating Translucent Glass Dock (Instagram Neutral Glass UI) ---------------- */
   .nav-tabs-container {
@@ -864,7 +893,10 @@
 <div id="app">
   <header>
     <div class="logo">YANGENX</div>
-    <button id="logout-btn" onclick="logout()">登出管理員</button>
+    <div class="header-right">
+      <div id="admin-role-badge" class="admin-role-badge" style="display:none;"></div>
+      <button id="logout-btn" onclick="logout()">登出管理員</button>
+    </div>
   </header>
 
   <!-- Clean Translucent Dock (去紫色、純淨冰霜 UI) -->
@@ -920,7 +952,7 @@
       </div>
 
       <!-- Create Key Form (放在即時在線使用者監控上面) -->
-      <div class="panel">
+      <div class="panel" id="create-key-panel">
         <h2>新增卡密</h2>
         <div id="create-error" style="color:var(--red); font-size:13px; margin-bottom:10px;"></div>
         <div class="form-grid">
@@ -1205,6 +1237,7 @@
 
 <script>
   let adminToken = "";
+  let currentAdminRole = "admin1";
   const API_BASE = "";
   let allApps = [];
   let allKeys = [];
@@ -1271,6 +1304,7 @@
   }
 
   function switchTab(newIndex, animateCapsule = true) {
+    if (currentAdminRole === "admin2" && newIndex !== 0) return;
     if (newIndex < 0 || newIndex >= tabIds.length) return;
     if (newIndex === currentTabIndex && animateCapsule && !isDraggingDock) {
       updateCapsulePosition(newIndex, true);
@@ -1766,19 +1800,74 @@
   initPageSwipeGesture();
 
   // --- Admin Core Logic & Endpoints ---
-  function login() {
+  async function login() {
     const token = document.getElementById("admin-token-input").value.trim();
     if (!token) return;
     adminToken = token;
     localStorage.removeItem("adminToken");
-    fetchApplications();
+    document.getElementById("login-error").textContent = "";
+
+    try {
+      // 驗證 Token 並取得角色權限（admin1 或 admin2）
+      const roleInfo = await apiFetch("/api/admin/role");
+      currentAdminRole = roleInfo.role || "admin1";
+
+      // 設置頂欄身分標籤（左側顯示「管理員 1」或「管理員 2」，無任何符號）
+      const badgeEl = document.getElementById("admin-role-badge");
+      if (badgeEl) {
+        badgeEl.textContent = roleInfo.name || (currentAdminRole === "admin1" ? "管理員 1" : "管理員 2");
+        badgeEl.className = "admin-role-badge " + (currentAdminRole === "admin1" ? "role-admin1" : "role-admin2");
+        badgeEl.style.display = "inline-flex";
+      }
+
+      // 防破解安全策略：如果是管理員 2，直接在 DOM 徹底移除不被允許訪問的 4 個分頁與控制項
+      if (currentAdminRole === "admin2") {
+        applyAdmin2Restrictions();
+      }
+
+      await fetchApplications();
+    } catch (err) {
+      if (err.message !== "UNAUTHORIZED") {
+        document.getElementById("login-error").textContent = "無法連接伺服器：" + err.message;
+      }
+    }
+  }
+
+  function applyAdmin2Restrictions() {
+    // 1. 徹底自 DOM 刪除其他 4 個分頁容器，防止透過 DevTools 顯示或修改
+    const restrictedTabs = ["tab-apps", "tab-blacklist", "tab-broadcast", "tab-maintenance"];
+    restrictedTabs.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    });
+
+    // 2. 徹底自 DOM 刪除頂欄/懸浮導航中其他 4 個按鈕，僅保留「卡密管理」
+    const navButtons = document.querySelectorAll(".tab-btn");
+    navButtons.forEach((btn, idx) => {
+      if (idx > 0 && btn.parentNode) {
+        btn.parentNode.removeChild(btn);
+      }
+    });
+
+    // 懸浮膠囊指示器直接隱藏或固定寬度
+    if (lightCapsule) {
+      lightCapsule.style.display = "none";
+    }
+
+    // 3. 徹底自 DOM 刪除「新增卡密」面板
+    const createPanel = document.getElementById("create-key-panel");
+    if (createPanel && createPanel.parentNode) {
+      createPanel.parentNode.removeChild(createPanel);
+    }
   }
 
   function logout() {
     adminToken = "";
     localStorage.removeItem("adminToken");
-    document.getElementById("app").style.display = "none";
-    document.getElementById("login-screen").style.display = "flex";
+    // 使用 location.reload() 保證乾淨刷新頁面與所有 DOM 結構
+    location.reload();
   }
 
   async function apiFetch(url, options = {}) {
@@ -1807,10 +1896,14 @@
       allApps = await apiFetch("/api/admin/apps");
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("app").style.display = "block";
-      renderApplications();
+      if (currentAdminRole === "admin1") {
+        renderApplications();
+      }
       updateAppSelects();
       fetchKeys();
-      fetchBlacklists();
+      if (currentAdminRole === "admin1") {
+        fetchBlacklists();
+      }
       setupButtonListeners();
       setTimeout(initLightBeam, 50);
     } catch (err) {
@@ -2178,9 +2271,11 @@
                 ? `<button class="btn btn-sm btn-amber" onclick="disableKey(${k.id})">停用</button>`
                 : `<button class="btn btn-sm btn-blue" onclick="enableKey(${k.id})">啟用</button>`
               }
+              ${currentAdminRole === "admin1" ? `
               <button class="btn btn-sm btn-green" onclick="openExtendModal(${k.id})">${isExpired ? '⚡ 延長' : '延長'}</button>
               <button class="btn btn-sm btn-gray" onclick="resetHwid(${k.id})">重設HWID</button>
               <button class="btn btn-sm btn-red" onclick="deleteKey(${k.id})">刪除</button>
+              ` : ''}
             </div>
           </td>
         </tr>
@@ -2714,8 +2809,10 @@
         <td>${u.ip || '-'}</td>
         <td>${new Date(u.connected_at).toLocaleString("zh-TW")}</td>
         <td>
-          ${u.hwid ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'hwid', '${u.hwid}')">封禁 HWID</button>` : ''}
-          ${u.ip ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'ip', '${u.ip}')">封禁 IP</button>` : ''}
+          ${currentAdminRole === "admin1" ? `
+            ${u.hwid ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'hwid', '${u.hwid}')">封禁 HWID</button>` : ''}
+            ${u.ip ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'ip', '${u.ip}')">封禁 IP</button>` : ''}
+          ` : '-'}
         </td>
       </tr>
     `).join("");
