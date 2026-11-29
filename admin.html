@@ -9,6 +9,33 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="YangEnx">
 <meta name="format-detection" content="telephone=no">
+
+<!-- Web App Manifest (標準 PWA 深色宣告) -->
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/api/pwa/splash.png?w=192&h=192">
+
+<!-- iOS 全機型啟動畫面 (徹底消滅 iOS 加入主畫面時的 2 秒純白 Splash) -->
+<!-- iPhone 16 Pro Max / 15 Pro Max / 14 Pro Max -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/api/pwa/splash.png?w=1290&h=2796">
+<!-- iPhone 16 Pro / 15 Pro / 15 / 14 Pro -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/api/pwa/splash.png?w=1179&h=2556">
+<!-- iPhone 16 Plus / 15 Plus / 14 Plus / 13 Pro Max / 12 Pro Max -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/api/pwa/splash.png?w=1284&h=2778">
+<!-- iPhone 16 / 14 / 13 / 13 Pro / 12 / 12 Pro -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/api/pwa/splash.png?w=1170&h=2532">
+<!-- iPhone 11 Pro Max / XS Max -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/api/pwa/splash.png?w=1242&h=2688">
+<!-- iPhone 11 / XR -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/api/pwa/splash.png?w=828&h=1792">
+<!-- iPhone X / XS / 11 Pro -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/api/pwa/splash.png?w=1125&h=2436">
+<!-- iPhone 8 Plus / 7 Plus / 6s Plus -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/api/pwa/splash.png?w=1242&h=2208">
+<!-- iPhone 8 / 7 / 6s / SE 2nd & 3rd Gen -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/api/pwa/splash.png?w=750&h=1334">
+<!-- 通用 Fallback (兜底單色微小 Data URI) -->
+<link rel="apple-touch-startup-image" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
+
 <title>YangEnx 授權管理後台</title>
 <style>
   html {
