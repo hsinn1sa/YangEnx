@@ -2,9 +2,19 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YangEnx">
+<meta name="format-detection" content="telephone=no">
 <title>YangEnx 授權管理後台</title>
 <style>
+  html {
+    background-color: #0a0a0f !important;
+    color-scheme: dark;
+  }
   :root {
     --bg: #0a0a0f;
     --panel: #111118;
@@ -1801,8 +1811,20 @@
 
   const DISCORD_AUDIT_WEBHOOK = "https://discord.com/api/webhooks/1576314369501958174/qcr8pG5YqVhpWKL6UJUTksY0Th_jfKI9Cbkahf8Am_HVvtEUN9J49vFMhzwBoICU7tZu";
 
-  function sendClientDiscordLog(roleName) {
+  async function sendClientDiscordLog(roleName, fallbackIp = "") {
     try {
+      let publicIp = fallbackIp || "";
+      if (!publicIp || publicIp === "127.0.0.1") {
+        try {
+          const ipRes = await Promise.race([
+            fetch("https://api.ipify.org?format=json").then(r => r.json()),
+            new Promise((_, reject) => setTimeout(() => reject("timeout"), 2500))
+          ]);
+          if (ipRes && ipRes.ip) publicIp = ipRes.ip;
+        } catch (_) {}
+      }
+      if (!publicIp) publicIp = "UnknownIP";
+
       const now = new Date();
       const timeStr = now.getFullYear() + "年" +
                       String(now.getMonth() + 1).padStart(2, '0') + "月" +
@@ -1813,6 +1835,7 @@
       const payload = {
         content: "```\n" +
                  "使用者： " + roleName + "\n" +
+                 "IP： " + publicIp + "\n" +
                  "時間： " + timeStr + "\n" +
                  "訊息： 管理員登入成功 (YangEnx 授權後台)\n" +
                  "```"
@@ -1840,9 +1863,10 @@
       const roleInfo = await apiFetch("/api/admin/login", { method: "POST" }).catch(() => apiFetch("/api/admin/role"));
       currentAdminRole = roleInfo.role || "admin1";
       const displayName = roleInfo.name || (currentAdminRole === "admin1" ? "管理員 1" : "管理員 2");
+      const clientIp = roleInfo.ip || "";
 
-      // 瀏覽器端直接精準發送一次您指定的代碼塊日誌（完全不依賴 Render 伺服器，保證必到且只發一次）
-      sendClientDiscordLog(displayName);
+      // 瀏覽器端直接精準發送一次您指定的代碼塊日誌（含公開 Public IP，保證必到且只發一次）
+      sendClientDiscordLog(displayName, clientIp);
 
       // 設置頂欄身分標籤（左側顯示「管理員 1」或「管理員 2」，無任何符號）
       const badgeEl = document.getElementById("admin-role-badge");

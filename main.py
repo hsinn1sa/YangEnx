@@ -572,6 +572,7 @@ async def notify_admin_login(role: str, ip: str, user_agent: str = ""):
     content = (
         "```\n"
         f"使用者： {role_name}\n"
+        f"IP： {ip}\n"
         f"時間： {now_taipei}\n"
         f"訊息： 管理員登入成功 (YangEnx 授權後台)\n"
         "```"
@@ -1557,7 +1558,8 @@ async def admin_login_check(request: Request, role: str = Depends(require_any_ad
 
     return {
         "role": role,
-        "name": role_name
+        "name": role_name,
+        "ip": client_ip
     }
 
 @app.post("/api/admin/apps", dependencies=[Depends(require_admin)])
