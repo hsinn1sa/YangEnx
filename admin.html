@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YangEnx 授權管理後台</title>
 <style>
+  html {
+    background-color: #0a0a0f !important;
+    background: #0a0a0f !important;
+  }
   :root {
     --bg: #0a0a0f;
     --panel: #111118;
@@ -31,52 +35,38 @@
 
   /* ---------------- 全局極簡賽博膠囊滑桿 (側邊垂直 + 表格橫向 Custom Sleek Scrollbar) ---------------- */
   /* 適用 Firefox */
-  html, body, * {
+  .table-scroll, main, textarea, select {
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
   }
   /* 適用 Chrome, Edge, Safari (覆蓋整個瀏覽器側邊垂直滑桿與所有橫向滾動容器) */
-  ::-webkit-scrollbar,
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar {
+  ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
-  ::-webkit-scrollbar-track,
-  html::-webkit-scrollbar-track,
-  body::-webkit-scrollbar-track {
+  ::-webkit-scrollbar-track {
     background: rgba(0, 0, 0, 0.28);
     border-radius: 9999px;
   }
-  ::-webkit-scrollbar-thumb,
-  html::-webkit-scrollbar-thumb,
-  body::-webkit-scrollbar-thumb {
+  ::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.22);
     border-radius: 9999px;
     border: 1px solid rgba(255, 255, 255, 0.06);
     transition: all 0.25s ease;
   }
-  ::-webkit-scrollbar-thumb:hover,
-  html::-webkit-scrollbar-thumb:hover,
-  body::-webkit-scrollbar-thumb:hover {
+  ::-webkit-scrollbar-thumb:hover {
     background: linear-gradient(180deg, var(--purple), var(--cyan));
     box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
   }
-  ::-webkit-scrollbar-thumb:active,
-  html::-webkit-scrollbar-thumb:active,
-  body::-webkit-scrollbar-thumb:active {
+  ::-webkit-scrollbar-thumb:active {
     background: var(--cyan);
     box-shadow: 0 0 16px rgba(34, 211, 238, 0.85);
   }
-  ::-webkit-scrollbar-corner,
-  html::-webkit-scrollbar-corner,
-  body::-webkit-scrollbar-corner {
+  ::-webkit-scrollbar-corner {
     background: transparent;
   }
   /* 徹底消滅側邊與橫向任何三角箭頭按鈕 (▲ / ▼ / ◄ / ►) */
-  ::-webkit-scrollbar-button,
-  html::-webkit-scrollbar-button,
-  body::-webkit-scrollbar-button {
+  ::-webkit-scrollbar-button {
     display: none !important;
     width: 0;
     height: 0;
@@ -84,7 +74,8 @@
 
   body {
     margin: 0;
-    background: var(--bg);
+    background-color: #0a0a0f !important;
+    background: #0a0a0f;
     background-image:
       linear-gradient(rgba(34,211,238,0.03) 1px, transparent 1px),
       linear-gradient(90deg, rgba(34,211,238,0.03) 1px, transparent 1px);
@@ -130,14 +121,18 @@
   }
   a { color: inherit; }
 
-  /* ---------------- 動態極光背景氛圍 (Ambient Glow Orbs) ---------------- */
+  /* ---------------- 動態極光背景氛圍 (Ambient Glow Orbs, 啟用硬體加速保護 iOS 不白屏) ---------------- */
   .ambient-glow {
     position: fixed;
     border-radius: 50%;
-    filter: blur(100px);
+    filter: blur(80px);
+    -webkit-filter: blur(80px);
     pointer-events: none;
     z-index: 0;
     opacity: 0.12;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    will-change: transform;
   }
   .ambient-glow-1 {
     top: -80px; left: -80px; width: 420px; height: 420px;
@@ -150,14 +145,14 @@
     animation: floatOrb2 25s ease-in-out infinite alternate;
   }
   @keyframes floatOrb1 {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(50px, 30px) scale(1.12); }
-    100% { transform: translate(15px, 60px) scale(0.96); }
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(50px, 30px, 0) scale(1.12); }
+    100% { transform: translate3d(15px, 60px, 0) scale(0.96); }
   }
   @keyframes floatOrb2 {
-    0% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-40px, -25px) scale(1.08); }
-    100% { transform: translate(-25px, -50px) scale(1.03); }
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(-40px, -25px, 0) scale(1.08); }
+    100% { transform: translate3d(-25px, -50px, 0) scale(1.03); }
   }
 
   /* ---------------- Login screen ---------------- */
