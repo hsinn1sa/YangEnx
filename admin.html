@@ -1909,7 +1909,12 @@
     const res = await fetch(API_BASE + url, options);
     if (res.status === 401) {
       document.getElementById("login-error").textContent = "密鑰 錯誤或無效";
-      logout();
+      adminToken = "";
+      localStorage.removeItem("adminToken");
+      // 只有在已經進入後台（#app 顯示中）時，遭遇 401 才執行 reload 登出回到登入頁
+      if (document.getElementById("app") && document.getElementById("app").style.display === "block") {
+        logout();
+      }
       throw new Error("UNAUTHORIZED");
     }
     const data = await res.json().catch(() => ({}));
