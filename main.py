@@ -973,66 +973,6 @@ def admin_panel():
     )
 
 # ------------------------------------------------------------------
-# iOS PWA 免反白啟動畫面 (Splash Screen) 與 Manifest 動態生成
-# ------------------------------------------------------------------
-_splash_cache: Dict[Tuple[int, int], bytes] = {}
-
-def _render_solid_png(w: int, h: int, color_hex: str = "#0a0a0f") -> bytes:
-    key = (w, h)
-    if key in _splash_cache:
-        return _splash_cache[key]
-    from PIL import Image
-    import io
-    im = Image.new("RGB", (w, h), color_hex)
-    buf = io.BytesIO()
-    im.save(buf, format="PNG", optimize=True)
-    val = buf.getvalue()
-    _splash_cache[key] = val
-    return val
-
-@app.get("/api/pwa/splash.png")
-def get_pwa_splash(w: int = Query(1170), h: int = Query(2532)):
-    w = max(100, min(w, 3000))
-    h = max(100, min(h, 4000))
-    png_bytes = _render_solid_png(w, h, "#0a0a0f")
-    return Response(
-        content=png_bytes,
-        media_type="image/png",
-        headers={
-            "Cache-Control": "public, max-age=86400",
-            "Content-Disposition": 'inline; filename="splash.png"'
-        }
-    )
-
-@app.get("/manifest.json")
-def get_pwa_manifest():
-    manifest_data = {
-        "name": "YangEnx 授權管理後台",
-        "short_name": "YangEnx",
-        "start_url": "/admin",
-        "display": "standalone",
-        "background_color": "#0a0a0f",
-        "theme_color": "#0a0a0f",
-        "orientation": "portrait",
-        "icons": [
-            {
-                "src": "/api/pwa/splash.png?w=192&h=192",
-                "sizes": "192x192",
-                "type": "image/png"
-            },
-            {
-                "src": "/api/pwa/splash.png?w=512&h=512",
-                "sizes": "512x512",
-                "type": "image/png"
-            }
-        ]
-    }
-    return JSONResponse(
-        content=manifest_data,
-        headers={"Cache-Control": "public, max-age=3600"}
-    )
-
-# ------------------------------------------------------------------
 # 卡密驗證：POST /api/verify
 # ------------------------------------------------------------------
 @app.post("/api/verify", response_model=VerifyResponse)
