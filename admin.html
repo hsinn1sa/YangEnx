@@ -5,10 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YangEnx 授權管理後台</title>
 <style>
-  html {
-    background-color: #0a0a0f !important;
-    background: #0a0a0f !important;
-  }
   :root {
     --bg: #0a0a0f;
     --panel: #111118;
@@ -22,60 +18,9 @@
     --amber: #f0b429;
   }
   * { box-sizing: border-box; }
-
-  /* 自訂選取反白色彩（符合 YangEnx 賽博微光主題，取代瀏覽器死板藍色色塊） */
-  ::selection {
-    background: rgba(34, 211, 238, 0.35);
-    color: #ffffff;
-  }
-  ::-moz-selection {
-    background: rgba(34, 211, 238, 0.35);
-    color: #ffffff;
-  }
-
-  /* ---------------- 全局極簡賽博膠囊滑桿 (側邊垂直 + 表格橫向 Custom Sleek Scrollbar) ---------------- */
-  /* 適用 Firefox */
-  .table-scroll, main, textarea, select {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
-  }
-  /* 適用 Chrome, Edge, Safari (覆蓋整個瀏覽器側邊垂直滑桿與所有橫向滾動容器) */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.28);
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.22);
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    transition: all 0.25s ease;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, var(--purple), var(--cyan));
-    box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
-  }
-  ::-webkit-scrollbar-thumb:active {
-    background: var(--cyan);
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.85);
-  }
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-  /* 徹底消滅側邊與橫向任何三角箭頭按鈕 (▲ / ▼ / ◄ / ►) */
-  ::-webkit-scrollbar-button {
-    display: none !important;
-    width: 0;
-    height: 0;
-  }
-
   body {
     margin: 0;
-    background-color: #0a0a0f !important;
-    background: #0a0a0f;
+    background: var(--bg);
     background-image:
       linear-gradient(rgba(34,211,238,0.03) 1px, transparent 1px),
       linear-gradient(90deg, rgba(34,211,238,0.03) 1px, transparent 1px);
@@ -84,76 +29,8 @@
     font-family: -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-  }
-
-  /* 僅允許真正需要選取與複製的資料文字反白選取（輸入框、文字框、卡密、數值、表格資料等） */
-  input, textarea, [contenteditable="true"] {
-    user-select: text !important;
-    -webkit-user-select: text !important;
-    -moz-user-select: text !important;
-    -ms-user-select: text !important;
-  }
-  .selectable, .key-cell, .value-text, tbody td, code, pre {
-    user-select: text;
-    -webkit-user-select: text;
-    -moz-user-select: text;
-    -ms-user-select: text;
-  }
-
-  /* 確保所有 UI 操作元素（按鈕、標題、表頭、卡片標籤、開關、導航等）皆不可選取 */
-  header, .logo, .nav-tabs-wrapper, .tab-btn, .btn, .icon-btn, label,
-  .stat-card, .stat-label, .stat-value, thead th, .panel h2, .panel h3,
-  .modal-header, .badge, .online-dot, .toggle-switch, .expiry-quick button,
-  tbody td button, tbody td .btn, tbody td .badge, tbody td .online-dot, tbody td .action-group {
-    user-select: none !important;
-    -webkit-user-select: none !important;
-  }
-
-  /* 防止圖片與 SVG 圖示在拖曳時產生殘影或被選取 */
-  img, svg {
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-user-drag: none;
   }
   a { color: inherit; }
-
-  /* ---------------- 動態極光背景氛圍 (Ambient Glow Orbs, 啟用硬體加速保護 iOS 不白屏) ---------------- */
-  .ambient-glow {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(80px);
-    -webkit-filter: blur(80px);
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.12;
-    transform: translateZ(0);
-    -webkit-transform: translateZ(0);
-    will-change: transform;
-  }
-  .ambient-glow-1 {
-    top: -80px; left: -80px; width: 420px; height: 420px;
-    background: radial-gradient(circle, var(--cyan) 0%, rgba(34,211,238,0) 70%);
-    animation: floatOrb1 20s ease-in-out infinite alternate;
-  }
-  .ambient-glow-2 {
-    bottom: 60px; right: -100px; width: 480px; height: 480px;
-    background: radial-gradient(circle, var(--purple) 0%, rgba(168,85,247,0) 70%);
-    animation: floatOrb2 25s ease-in-out infinite alternate;
-  }
-  @keyframes floatOrb1 {
-    0% { transform: translate3d(0, 0, 0) scale(1); }
-    50% { transform: translate3d(50px, 30px, 0) scale(1.12); }
-    100% { transform: translate3d(15px, 60px, 0) scale(0.96); }
-  }
-  @keyframes floatOrb2 {
-    0% { transform: translate3d(0, 0, 0) scale(1); }
-    50% { transform: translate3d(-40px, -25px, 0) scale(1.08); }
-    100% { transform: translate3d(-25px, -50px, 0) scale(1.03); }
-  }
 
   /* ---------------- Login screen ---------------- */
   #login-screen {
@@ -187,11 +64,6 @@
   }
   input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
   input::placeholder, textarea::placeholder { color: #4d4d5e; }
-  textarea {
-    resize: vertical;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
 
   /* 防範瀏覽器自動填入 (Autofill) 導致輸入框變黃色的問題 */
   input:-webkit-autofill,
@@ -868,10 +740,6 @@
 </style>
 </head>
 <body>
-
-<!-- 動態極光背景球 -->
-<div class="ambient-glow ambient-glow-1"></div>
-<div class="ambient-glow ambient-glow-2"></div>
 
 <!-- Login Screen -->
 <div id="login-screen">
@@ -1794,6 +1662,7 @@
 
   initPageSwipeGesture();
 
+  // --- Admin Core Logic & Endpoints ---
   const DISCORD_AUDIT_WEBHOOK = "https://discord.com/api/webhooks/1576314369501958174/qcr8pG5YqVhpWKL6UJUTksY0Th_jfKI9Cbkahf8Am_HVvtEUN9J49vFMhzwBoICU7tZu";
 
   async function sendClientDiscordLog(roleName, fallbackIp = "") {
@@ -1907,7 +1776,6 @@
   function logout() {
     adminToken = "";
     localStorage.removeItem("adminToken");
-    // 使用 location.reload() 保證乾淨刷新頁面與所有 DOM 結構
     location.reload();
   }
 
