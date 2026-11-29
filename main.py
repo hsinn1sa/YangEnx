@@ -1669,6 +1669,18 @@ async def disable_key(key_id: int):
         await push_status_to_key(res.data[0]["license_key"], "disabled", "此卡密已被停用")
     return {"ok": True}
 
+@app.post("/api/admin/keys/disable-by-key", dependencies=[Depends(require_any_admin)])
+async def disable_key_by_license(req: dict):
+    license_key = req.get("license_key")
+    if not license_key:
+        raise HTTPException(status_code=400, detail="缺少卡密參數")
+    res = supabase.table("license_keys").select("id, license_key").eq("license_key", license_key).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="卡密不存在")
+    supabase.table("license_keys").update({"status": "disabled"}).eq("license_key", license_key).execute()
+    await push_status_to_key(license_key, "disabled", "此卡密已被管理員停用")
+    return {"ok": True}
+
 @app.patch("/api/admin/keys/{key_id}/enable", dependencies=[Depends(require_any_admin)])
 def enable_key(key_id: int):
     supabase.table("license_keys").update({"status": "active"}).eq("id", key_id).execute()

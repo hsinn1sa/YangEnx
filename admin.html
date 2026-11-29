@@ -142,6 +142,46 @@
   .login-box h1 { font-size: 20px; margin: 0 0 4px; }
   .login-box .sub { color: var(--text-dim); font-size: 13px; margin-bottom: 24px; }
   .login-box input { width: 100%; margin-bottom: 16px; }
+  .token-input-wrapper {
+    position: relative;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+  .token-input-wrapper input {
+    width: 100%;
+    margin-bottom: 0;
+    padding-right: 42px;
+  }
+  .token-toggle-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    transition: color 0.2s ease, transform 0.15s ease;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .token-toggle-btn:hover {
+    color: #ffffff;
+    transform: translateY(-50%) scale(1.1);
+  }
+  .token-toggle-btn svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   #login-error { color: var(--red); font-size: 13px; margin-bottom: 12px; min-height: 16px; }
 
   /* ---------------- Shared form controls ---------------- */
@@ -840,7 +880,18 @@
     <h1>YangEnx Admin</h1>
     <div class="sub">請輸入管理員密鑰 (Admin Token)</div>
     <div id="login-error"></div>
-    <input type="password" id="admin-token-input" placeholder="Admin Token" autofocus>
+    <div class="token-input-wrapper">
+      <input type="password" id="admin-token-input" placeholder="Admin Token" autofocus onkeydown="if(event.key==='Enter')login()">
+      <button type="button" class="token-toggle-btn" id="token-toggle-btn" onclick="toggleTokenVisibility()" title="顯示/隱藏密鑰">
+        <!-- 黑白簡約鑰匙圖示 -->
+        <svg id="token-icon" viewBox="0 0 24 24">
+          <circle cx="8" cy="15" r="4.5"></circle>
+          <path d="M11.5 11.5L20 3"></path>
+          <path d="M16 7L18.5 9.5"></path>
+          <path d="M18.5 4.5L21 7"></path>
+        </svg>
+      </button>
+    </div>
     <button class="btn btn-gradient" style="width:100%" onclick="login()">進入後台</button>
   </div>
 </div>
@@ -1682,78 +1733,23 @@
       isHorizontalGesture = false;
     }, { passive: true });
 
-    // 2. Mouse Drag Swipe (Desktop support)
-    let isMouseDown = false;
-    let mouseStartX = 0;
-    let mouseStartY = 0;
-    let mouseStartTime = 0;
-
-    window.addEventListener("mousedown", (e) => {
-      if (e.button !== 0) return;
-      if (document.getElementById("app").style.display !== "block") return;
-      if (isInteractive(e.target)) return;
-
-      isMouseDown = true;
-      mouseStartX = e.clientX;
-      mouseStartY = e.clientY;
-      mouseStartTime = Date.now();
-    });
-
-    window.addEventListener("mouseup", (e) => {
-      if (!isMouseDown) return;
-      isMouseDown = false;
-
-      // Don't switch if user was selecting text
-      const sel = window.getSelection();
-      if (sel && sel.toString().trim().length > 0) return;
-
-      const deltaX = e.clientX - mouseStartX;
-      const deltaY = e.clientY - mouseStartY;
-      const duration = Date.now() - mouseStartTime;
-
-      if (Math.abs(deltaX) > Math.abs(deltaY) * 1.5 && Math.abs(deltaX) >= 60 && duration < 750) {
-        executeTabSwipe(deltaX, duration, e.target);
-      }
-    });
-
-    // 3. Trackpad Horizontal Two-Finger Swipe (Desktop laptop trackpad)
-    let wheelDebounce = null;
-    let accumulatedDeltaX = 0;
-
-    window.addEventListener("wheel", (e) => {
-      if (document.getElementById("app").style.display !== "block") return;
-      if (isInteractive(e.target)) return;
-
-      // Check if horizontal trackpad swipe is dominant
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.6 && Math.abs(e.deltaX) > 25) {
-        if (isHorizontallyScrollable(e.target, e.deltaX)) return;
-
-        accumulatedDeltaX += e.deltaX;
-        if (wheelDebounce) clearTimeout(wheelDebounce);
-
-        wheelDebounce = setTimeout(() => {
-          if (accumulatedDeltaX > 50) {
-            // Trackpad scroll right => switch to NEXT tab
-            if (currentTabIndex < tabIds.length - 1) {
-              switchTab(currentTabIndex + 1, true);
-            } else {
-              triggerEdgeBounce('left');
-            }
-          } else if (accumulatedDeltaX < -50) {
-            // Trackpad scroll left => switch to PREVIOUS tab
-            if (currentTabIndex > 0) {
-              switchTab(currentTabIndex - 1, true);
-            } else {
-              triggerEdgeBounce('right');
-            }
-          }
-          accumulatedDeltaX = 0;
-        }, 80);
-      }
-    }, { passive: true });
+    // 電腦版（滑鼠拖曳與滾輪/觸控板）已停用左右滑動換頁，僅保留手機與平板觸控手勢
   }
 
   initPageSwipeGesture();
+
+  function toggleTokenVisibility() {
+    const input = document.getElementById("admin-token-input");
+    const btn = document.getElementById("token-toggle-btn");
+    if (!input || !btn) return;
+    if (input.type === "password") {
+      input.type = "text";
+      btn.style.color = "#ffffff";
+    } else {
+      input.type = "password";
+      btn.style.color = "var(--text-dim)";
+    }
+  }
 
   // --- Admin Core Logic & Endpoints ---
   const DISCORD_AUDIT_WEBHOOK = "https://discord.com/api/webhooks/1576314369501958174/qcr8pG5YqVhpWKL6UJUTksY0Th_jfKI9Cbkahf8Am_HVvtEUN9J49vFMhzwBoICU7tZu";
@@ -2811,13 +2807,31 @@
         <td>${u.ip || '-'}</td>
         <td>${new Date(u.connected_at).toLocaleString("zh-TW")}</td>
         <td>
-          ${currentAdminRole === "admin1" ? `
-            ${u.hwid ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'hwid', '${u.hwid}')">封禁 HWID</button>` : ''}
-            ${u.ip ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'ip', '${u.ip}')">封禁 IP</button>` : ''}
-          ` : '-'}
+          <div class="action-group">
+            <button class="btn btn-sm btn-amber" onclick="disableOnlineKey('${u.license_key}')">停用卡密</button>
+            ${currentAdminRole === "admin1" ? `
+              ${u.hwid ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'hwid', '${u.hwid}')">封禁 HWID</button>` : ''}
+              ${u.ip ? `<button class="btn btn-sm btn-red" onclick="quickBlacklist('${u.app_id}', 'ip', '${u.ip}')">封禁 IP</button>` : ''}
+            ` : ''}
+          </div>
         </td>
       </tr>
     `).join("");
+  }
+
+  async function disableOnlineKey(licenseKey) {
+    if (!confirm(`確定要立即停用此在線卡密？\n\n卡密：${licenseKey}`)) return;
+    try {
+      await apiFetch("/api/admin/keys/disable-by-key", {
+        method: "POST",
+        body: JSON.stringify({ license_key: licenseKey })
+      });
+      fetchOnline();
+      fetchKeys();
+      showToast("✅ 卡密已成功停用並踢除連線！");
+    } catch (err) {
+      alert("⚠️ 停用失敗：" + err.message);
+    }
   }
 
   async function quickBlacklist(appId, type, value) {
