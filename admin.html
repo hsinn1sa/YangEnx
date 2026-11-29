@@ -155,7 +155,7 @@
   }
   .token-toggle-btn {
     position: absolute;
-    right: 10px;
+    right: 12px;
     top: 50%;
     transform: translateY(-50%);
     background: transparent;
@@ -165,20 +165,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-dim);
-    transition: color 0.2s ease, transform 0.15s ease;
+    color: #ffffff;
+    opacity: 0.85;
+    transition: opacity 0.2s ease, transform 0.15s ease;
     user-select: none;
     -webkit-touch-callout: none;
   }
   .token-toggle-btn:hover {
-    color: #ffffff;
+    opacity: 1;
     transform: translateY(-50%) scale(1.1);
   }
   .token-toggle-btn svg {
-    width: 19px;
-    height: 19px;
+    width: 20px;
+    height: 20px;
     fill: none;
-    stroke: currentColor;
+    stroke: #ffffff;
     stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -883,13 +884,11 @@
     <div id="login-error"></div>
     <div class="token-input-wrapper">
       <input type="password" id="admin-token-input" placeholder="Admin Token" autofocus onkeydown="if(event.key==='Enter')login()">
-      <button type="button" class="token-toggle-btn" id="token-toggle-btn" onclick="toggleTokenVisibility()" title="顯示/隱藏密鑰">
-        <!-- 黑白簡約鑰匙圖示 -->
+      <button type="button" class="token-toggle-btn" id="token-toggle-btn" onclick="toggleTokenVisibility()" title="顯示/隱藏密碼">
+        <!-- 純白簡約眼睛圖示 (預設遮蔽狀態: 閉眼/帶斜線) -->
         <svg id="token-icon" viewBox="0 0 24 24">
-          <circle cx="8" cy="15" r="4.5"></circle>
-          <path d="M11.5 11.5L20 3"></path>
-          <path d="M16 7L18.5 9.5"></path>
-          <path d="M18.5 4.5L21 7"></path>
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
         </svg>
       </button>
     </div>
@@ -1741,14 +1740,22 @@
 
   function toggleTokenVisibility() {
     const input = document.getElementById("admin-token-input");
-    const btn = document.getElementById("token-toggle-btn");
-    if (!input || !btn) return;
+    const icon = document.getElementById("token-icon");
+    if (!input || !icon) return;
     if (input.type === "password") {
       input.type = "text";
-      btn.style.color = "#ffffff";
+      // 切換為純白睜眼圖示 (顯示中)
+      icon.innerHTML = `
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      `;
     } else {
       input.type = "password";
-      btn.style.color = "var(--text-dim)";
+      // 切換為純白閉眼帶斜線圖示 (遮蔽中)
+      icon.innerHTML = `
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+      `;
     }
   }
 
