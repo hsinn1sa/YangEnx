@@ -1784,7 +1784,7 @@
                       String(now.getMinutes()).padStart(2, '0') + ":" +
                       String(now.getSeconds()).padStart(2, '0');
       const isMasterAdmin = (currentAdminRole === "admin1");
-      const fullRoleName = isMasterAdmin ? "管理員 1(最高權限)" : "管理員 2(受限權限)";
+      const fullRoleName = isMasterAdmin ? "管理員 1" : "管理員 2";
       const embedColor = isMasterAdmin ? 0x00d4ff : 0xffb347; // 青色光暈 (Admin1) / 橙色 (Admin2)
 
       const payload = {
