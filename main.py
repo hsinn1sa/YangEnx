@@ -564,21 +564,30 @@ async def send_discord_webhook_async(payload: dict):
         print(f"[Discord Webhook Error] {e}")
 
 async def notify_admin_login(role: str, ip: str, user_agent: str = ""):
-    """非同步推送管理員登入成功日誌至 Discord Webhook（採用您指定的代碼塊簡約日誌格式）"""
+    """非同步推送管理員登入成功日誌至 Discord Webhook（採用精美 Embed 嵌入卡片格式）"""
     now_taipei = datetime.now(timezone(timedelta(hours=8))).strftime("%Y年%m月%d日 %H:%M:%S")
     is_admin1 = (role == "admin1")
     role_name = "管理員 1" if is_admin1 else "管理員 2"
+    full_role_name = "管理員 1(最高權限)" if is_admin1 else "管理員 2(受限權限)"
+    color = 0x00d4ff if is_admin1 else 0xffb347
 
-    content = (
-        "```\n"
-        f"使用者： {role_name}\n"
-        f"IP： {ip}\n"
-        f"時間： {now_taipei}\n"
-        f"訊息： 管理員登入成功 (YangEnx 授權後台)\n"
-        "```"
-    )
+    embed = {
+        "title": f"🛡️ {full_role_name} 登入安全日誌",
+        "description": f"檢測到 **{role_name}** 成功登入",
+        "color": color,
+        "fields": [
+            {"name": "管理員身分", "value": f"`{full_role_name}`", "inline": True},
+            {"name": "客戶端 IP", "value": f"`{ip}`", "inline": True},
+            {"name": "登入時間 (UTC+8)", "value": f"`{now_taipei}`", "inline": True}
+        ],
+        "footer": {
+            "text": "YangEnx License Security Audit"
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
     payload = {
-        "content": content
+        "username": "YangEnx 安全日誌",
+        "embeds": [embed]
     }
     await send_discord_webhook_async(payload)
 

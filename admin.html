@@ -103,10 +103,11 @@
     -webkit-touch-callout: default;
   }
 
-  /* 確保所有 UI 操作元素、表頭標題、空狀態提示文字（如：目前無使用者連線中、目前無封禁紀錄等）皆不可選取複製 */
+  /* 確保所有 UI 操作元素、表頭標題、標籤（裝置綁定狀態、未綁定、已綁定）、空狀態提示文字皆不可選取複製 */
   header, .logo, .nav-tabs-wrapper, .tab-btn, .btn, .icon-btn, label,
   .stat-card, .stat-label, .stat-value, thead th, .panel h2, .panel h3,
   .modal-header, .badge, .online-dot, .toggle-switch, .expiry-quick button,
+  .hwid-tag, td:has(.hwid-tag),
   .empty-row, .empty-row td, .empty-state, .hint-text, .alert,
   tbody td button, tbody td .btn, tbody td .badge, tbody td .online-dot, tbody td .action-group {
     user-select: none !important;
@@ -821,7 +822,7 @@
   .badge-expired { background: #f1466822; color: var(--red); }
   .action-group { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; white-space: nowrap; }
   .empty-row td { text-align: center; color: var(--text-dim); padding: 30px; white-space: normal; }
-  .hwid-tag { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .hwid-tag { font-size: 11px; color: var(--text-dim); white-space: nowrap; user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none !important; }
 
   /* ---------------- Applications ---------------- */
   .app-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
@@ -1775,13 +1776,28 @@
                       String(now.getHours()).padStart(2, '0') + ":" +
                       String(now.getMinutes()).padStart(2, '0') + ":" +
                       String(now.getSeconds()).padStart(2, '0');
+      const isMasterAdmin = (currentAdminRole === "admin1");
+      const fullRoleName = isMasterAdmin ? "管理員 1(最高權限)" : "管理員 2(受限權限)";
+      const embedColor = isMasterAdmin ? 0x00d4ff : 0xffb347; // 青色光暈 (Admin1) / 橙色 (Admin2)
+
       const payload = {
-        content: "```\n" +
-                 "使用者： " + roleName + "\n" +
-                 "IP： " + publicIp + "\n" +
-                 "時間： " + timeStr + "\n" +
-                 "訊息： 管理員登入成功 (YangEnx 授權後台)\n" +
-                 "```"
+        username: "YangEnx 安全日誌",
+        embeds: [
+          {
+            title: `🛡️ ${fullRoleName} 登入安全日誌`,
+            description: `檢測到 **${roleName}** 成功登入`,
+            color: embedColor,
+            fields: [
+              { name: "管理員身分", value: `\`${fullRoleName}\``, inline: true },
+              { name: "客戶端 IP", value: `\`${publicIp}\``, inline: true },
+              { name: "登入時間 (UTC+8)", value: `\`${timeStr}\``, inline: true }
+            ],
+            footer: {
+              text: "YangEnx License Security Audit"
+            },
+            timestamp: new Date().toISOString()
+          }
+        ]
       };
       fetch(DISCORD_AUDIT_WEBHOOK, {
         method: "POST",
