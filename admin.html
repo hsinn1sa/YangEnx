@@ -29,6 +29,55 @@
     font-family: -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* 自訂選取反白色彩（符合 YangEnx 賽博微光主題） */
+  ::selection {
+    background: rgba(34, 211, 238, 0.35);
+    color: #ffffff;
+  }
+  ::-moz-selection {
+    background: rgba(34, 211, 238, 0.35);
+    color: #ffffff;
+  }
+
+  /* 僅允許需要選取與複製的文字內容反白選取（輸入框、文字框、卡密、數值、表格資料等） */
+  input, textarea, [contenteditable="true"] {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    -webkit-touch-callout: default !important;
+  }
+  .selectable, .key-cell, .value-text, tbody td, code, pre {
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  /* 確保所有 UI 操作元素（按鈕、標題、表頭、卡片標籤、開關、導航等）皆不可選取或彈出長按選單 */
+  header, .logo, .nav-tabs-wrapper, .tab-btn, .btn, .icon-btn, label,
+  .stat-card, .stat-label, .stat-value, thead th, .panel h2, .panel h3,
+  .modal-header, .badge, .online-dot, .toggle-switch, .expiry-quick button,
+  tbody td button, tbody td .btn, tbody td .badge, tbody td .online-dot, tbody td .action-group {
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+
+  /* 防止圖片與 SVG 圖示在拖曳或長按時產生殘影或被選取 */
+  img, svg {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
   }
   a { color: inherit; }
 
