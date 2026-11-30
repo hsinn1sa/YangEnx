@@ -836,7 +836,39 @@
   .badge-expired { background: #f1466822; color: var(--red); }
   .action-group { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; white-space: nowrap; }
   .empty-row td { text-align: center; color: var(--text-dim); padding: 30px; white-space: normal; }
-  .hwid-tag { font-size: 11px; color: var(--text-dim); white-space: nowrap; user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none !important; }
+  .hwid-tag {
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    -webkit-touch-callout: none !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+  }
+  .hwid-tag.clickable {
+    cursor: pointer;
+    background: rgba(34, 211, 238, 0.08);
+    color: var(--cyan);
+    border: 1px solid rgba(34, 211, 238, 0.25);
+  }
+  .hwid-tag.clickable:hover {
+    background: rgba(34, 211, 238, 0.16);
+    border-color: rgba(34, 211, 238, 0.45);
+    transform: translateY(-1px);
+  }
+  .hwid-tag.expired {
+    cursor: default;
+    background: #181822;
+    color: #626274;
+    border: 1px solid #282836;
+    opacity: 0.6;
+    pointer-events: none;
+  }
 
   /* ---------------- Applications ---------------- */
   .app-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
@@ -1195,6 +1227,44 @@
 
 <!-- Toast Notice -->
 <div id="toast" class="toast-notice"></div>
+
+<!-- 查詢裝置 HWID 彈窗 (View HWID Modal) -->
+<div id="hwid-modal" class="modal-overlay" style="display:none;" onclick="handleHwidModalOverlayClick(event)">
+  <div class="modal-content" onclick="event.stopPropagation()" style="max-width:480px;">
+    <div class="modal-header">
+      <h3 style="margin:0; font-size:16px; display:flex; align-items:center; gap:8px;">
+        <span style="color:var(--cyan);">💻</span> 裝置 HWID 綁定資訊
+      </h3>
+      <button class="icon-btn" onclick="closeHwidModal()" style="font-size:18px;">✕</button>
+    </div>
+    
+    <div style="margin-top:16px;">
+      <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); margin-bottom:16px; font-size:13px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--text-dim);">卡密：</span>
+          <span id="hwid-modal-key" class="key-cell" style="font-weight:700;">-</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span style="color:var(--text-dim);">綁定用戶：</span>
+          <span id="hwid-modal-user">-</span>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--text-dim);">裝置上限：</span>
+          <span id="hwid-modal-count" style="color:var(--text); font-weight:600;">-</span>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--text-dim); margin-bottom:8px; font-weight:600;">已綁定之硬體識別碼 (HWID)：</div>
+      <div id="hwid-modal-list" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto; margin-bottom:16px;">
+        <!-- 動態渲染 HWID 清單 -->
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeHwidModal()">關閉</button>
+    </div>
+  </div>
+</div>
 
 <!-- 延長卡密期限彈窗 (Extend Key Modal) -->
 <div id="extend-modal" class="modal-overlay" style="display:none;" onclick="handleModalOverlayClick(event)">
@@ -2301,7 +2371,15 @@
           <td class="key-cell"><span style="display:inline-flex; align-items:center; gap:4px;">${k.license_key} <button class="icon-btn" onclick="copyToClipboard('${k.license_key}')">📋</button></span></td>
           <td>${escapeHtml(appName)}</td>
           <td>${escapeHtml(k.username)}</td>
-          <td><span class="hwid-tag">${k.hwid ? '已綁定 (' + k.max_devices + '台)' : '未綁定'}</span></td>
+          <td>
+            ${k.hwid
+              ? (isExpired
+                  ? `<span class="hwid-tag expired">已綁定 (${k.max_devices}台)</span>`
+                  : `<span class="hwid-tag clickable" onclick="openHwidModal(${k.id})">已綁定 (${k.max_devices}台)</span>`
+                )
+              : `<span class="hwid-tag">未綁定</span>`
+            }
+          </td>
           <td><span class="online-dot ${isOnline ? 'on' : 'off'}"><span class="dot-wrapper"><span class="pulse-ring"></span><span class="dot"></span></span>${isOnline ? '在線' : '離線'}</span></td>
           <td style="${isExpired ? 'color:var(--red); font-weight:600;' : ''}">
             ${new Date(k.expires_at).toLocaleString("zh-TW")}
@@ -2374,6 +2452,49 @@
   async function enableKey(id) { await apiFetch(`/api/admin/keys/${id}/enable`, { method: "PATCH" }); fetchKeys(); }
   async function resetHwid(id) { if (confirm("重設裝置綁定？")) { await apiFetch(`/api/admin/keys/${id}/reset-hwid`, { method: "PATCH" }); fetchKeys(); } }
   async function deleteKey(id) { if (confirm("刪除此卡密？")) { await apiFetch(`/api/admin/keys/${id}`, { method: "DELETE" }); fetchKeys(); } }
+
+  // --- 查詢裝置 HWID 功能 ---
+  function openHwidModal(keyId) {
+    const k = allKeys.find(item => item.id === keyId);
+    if (!k || !k.hwid) return;
+
+    // 若已過期則不允許開啟
+    const isExpired = new Date(k.expires_at) < new Date();
+    if (isExpired) return;
+
+    document.getElementById("hwid-modal-key").textContent = k.license_key;
+    document.getElementById("hwid-modal-user").textContent = k.username;
+
+    // 解析綁定的 HWID（支援多台逗號隔開）
+    const hwidArray = k.hwid.split(",").map(h => h.trim()).filter(Boolean);
+    document.getElementById("hwid-modal-count").textContent = `${hwidArray.length} / ${k.max_devices} 台`;
+
+    const listContainer = document.getElementById("hwid-modal-list");
+    if (hwidArray.length === 0) {
+      listContainer.innerHTML = `<div style="text-align:center; color:var(--text-dim); padding:16px; font-size:12px;">無任何綁定紀錄</div>`;
+    } else {
+      listContainer.innerHTML = hwidArray.map((hwid, idx) => `
+        <div style="background:#0d0d14; border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="font-family:monospace; font-size:12px; color:var(--text); word-break:break-all; user-select:text !important; -webkit-user-select:text !important;">
+            <span style="color:var(--text-dim); margin-right:6px;">#${idx + 1}</span>${escapeHtml(hwid)}
+          </div>
+          <button class="btn btn-sm btn-ghost" style="padding:4px 8px; font-size:11px; flex-shrink:0;" onclick="copyToClipboard('${escapeHtml(hwid)}')">📋 複製</button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("hwid-modal").style.display = "flex";
+  }
+
+  function closeHwidModal() {
+    document.getElementById("hwid-modal").style.display = "none";
+  }
+
+  function handleHwidModalOverlayClick(e) {
+    if (e.target.id === "hwid-modal") {
+      closeHwidModal();
+    }
+  }
 
   // --- 延長卡密期限功能 ---
   let currentExtendingKey = null;
