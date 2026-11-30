@@ -2418,7 +2418,7 @@
                   )
               }
               ${currentAdminRole === "admin1" ? `
-              <button class="btn btn-sm btn-green" onclick="openExtendModal(${k.id})">${isExpired ? '⚡ 延長' : '延長'}</button>
+              <button class="btn btn-sm btn-green" onclick="openExtendModal(${k.id})">延長</button>
               <button class="btn btn-sm btn-gray" onclick="resetHwid(${k.id})">重設HWID</button>
               <button class="btn btn-sm btn-red" onclick="deleteKey(${k.id})">刪除</button>
               ` : ''}
