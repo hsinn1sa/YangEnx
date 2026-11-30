@@ -2492,17 +2492,30 @@
     document.getElementById("hwid-modal-count").textContent = `${hwidArray.length} / ${k.max_devices} 台`;
 
     const listContainer = document.getElementById("hwid-modal-list");
+    listContainer.innerHTML = "";
     if (hwidArray.length === 0) {
       listContainer.innerHTML = `<div style="text-align:center; color:var(--text-dim); padding:16px; font-size:12px;">無任何綁定紀錄</div>`;
     } else {
-      listContainer.innerHTML = hwidArray.map((hwid, idx) => `
-        <div style="background:#0d0d14; border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
-          <div style="font-family:monospace; font-size:12px; color:var(--text); word-break:break-all; user-select:text !important; -webkit-user-select:text !important;">
-            <span style="color:var(--text-dim); margin-right:6px;">#${idx + 1}</span>${escapeHtml(hwid)}
-          </div>
-          <button type="button" class="btn btn-sm btn-ghost" style="padding:4px 8px; font-size:11px; flex-shrink:0; outline:none;" onclick="copyToClipboard('${escapeHtml(hwid)}', this)">📋 複製</button>
-        </div>
-      `).join("");
+      hwidArray.forEach((hwid, idx) => {
+        const itemRow = document.createElement("div");
+        itemRow.style.cssText = "background:#0d0d14; border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;";
+
+        const textDiv = document.createElement("div");
+        textDiv.style.cssText = "font-family:monospace; font-size:12px; color:var(--text); word-break:break-all; user-select:text !important; -webkit-user-select:text !important;";
+        textDiv.innerHTML = `<span style="color:var(--text-dim); margin-right:6px;">#${idx + 1}</span>` + escapeHtml(hwid);
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "icon-btn";
+        copyBtn.style.cssText = "font-size:14px; padding:2px 6px; flex-shrink:0; outline:none; -webkit-tap-highlight-color:transparent;";
+        copyBtn.textContent = "📋";
+        copyBtn.title = "複製 HWID";
+        copyBtn.onclick = () => copyToClipboard(hwid);
+
+        itemRow.appendChild(textDiv);
+        itemRow.appendChild(copyBtn);
+        listContainer.appendChild(itemRow);
+      });
     }
 
     document.getElementById("hwid-modal").style.display = "flex";
@@ -3064,43 +3077,32 @@
     showToast("📋 已複製 C# 初始化代碼！");
   }
 
-  async function copyToClipboard(text, btnEl = null) {
-    let success = false;
-    if (navigator.clipboard && window.isSecureContext) {
-      try {
-        await navigator.clipboard.writeText(text);
-        success = true;
-      } catch (e) {
-        success = false;
-      }
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("📋 已複製至剪貼簿！");
+      }).catch(() => {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
     }
-    if (!success) {
-      try {
-        const textarea = document.createElement("textarea");
-        textarea.value = text;
-        textarea.style.position = "fixed";
-        textarea.style.left = "-9999px";
-        textarea.style.top = "-9999px";
-        textarea.setAttribute("readonly", "");
-        document.body.appendChild(textarea);
-        textarea.select();
-        success = document.execCommand("copy");
-        document.body.removeChild(textarea);
-      } catch (err) {
-        console.warn("execCommand copy error:", err);
-      }
-    }
+  }
 
-    if (btnEl) {
-      const origText = btnEl.innerHTML;
-      btnEl.innerHTML = "✅ 已複製";
-      btnEl.style.color = "var(--green)";
-      btnEl.style.borderColor = "var(--green)";
-      setTimeout(() => {
-        btnEl.innerHTML = origText;
-        btnEl.style.color = "";
-        btnEl.style.borderColor = "";
-      }, 1400);
+  function fallbackCopy(text) {
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      textarea.style.top = "-9999px";
+      textarea.setAttribute("readonly", "");
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    } catch (e) {
+      console.warn("fallback copy error:", e);
     }
     showToast("📋 已複製至剪貼簿！");
   }
