@@ -274,6 +274,15 @@
   .btn-blue { background: #2563eb33; color: #60a5fa; border: 1px solid #2563eb55; }
   .btn-amber { background: #f0b42933; color: var(--amber); border: 1px solid #f0b42955; }
   .btn-gray { background: #33333f; color: #c0c0d0; border: 1px solid #44445a; }
+  .btn-disabled {
+    background: #181822 !important;
+    color: #626274 !important;
+    border: 1px solid #282836 !important;
+    cursor: default !important;
+    pointer-events: none !important;
+    opacity: 0.6 !important;
+    box-shadow: none !important;
+  }
   .btn-red { background: #f1466833; color: var(--red); border: 1px solid #f1466855; }
   .btn-green { background: #2ecc9a33; color: var(--green); border: 1px solid #2ecc9a55; }
   .btn-green:hover { background: #2ecc9a55; color: #5eead4; }
@@ -2301,9 +2310,12 @@
           <td><span class="badge ${badgeClass}">${statusText}</span></td>
           <td>
             <div class="action-group">
-              ${k.status === "active"
-                ? `<button class="btn btn-sm btn-amber" onclick="disableKey(${k.id})">停用</button>`
-                : `<button class="btn btn-sm btn-blue" onclick="enableKey(${k.id})">啟用</button>`
+              ${isExpired
+                ? `<button class="btn btn-sm btn-disabled" disabled>已過期</button>`
+                : (k.status === "active"
+                    ? `<button class="btn btn-sm btn-amber" onclick="disableKey(${k.id})">停用</button>`
+                    : `<button class="btn btn-sm btn-blue" onclick="enableKey(${k.id})">啟用</button>`
+                  )
               }
               ${currentAdminRole === "admin1" ? `
               <button class="btn btn-sm btn-green" onclick="openExtendModal(${k.id})">${isExpired ? '⚡ 延長' : '延長'}</button>
