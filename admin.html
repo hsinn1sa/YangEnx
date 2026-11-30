@@ -240,6 +240,15 @@
   }
   .btn:active {
     transform: scale(0.96) !important;
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  .btn:focus, .btn:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  * {
+    -webkit-tap-highlight-color: transparent;
   }
   .btn-gradient {
     background: linear-gradient(90deg, var(--purple), var(--cyan));
@@ -855,11 +864,24 @@
     background: rgba(34, 211, 238, 0.08);
     color: var(--cyan);
     border: 1px solid rgba(34, 211, 238, 0.25);
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
   }
   .hwid-tag.clickable:hover {
     background: rgba(34, 211, 238, 0.16);
     border-color: rgba(34, 211, 238, 0.45);
     transform: translateY(-1px);
+  }
+  .hwid-tag.clickable:active {
+    outline: none !important;
+    background: rgba(34, 211, 238, 0.22);
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  .hwid-tag.clickable:focus {
+    outline: none !important;
+    box-shadow: none !important;
   }
   .hwid-tag.expired {
     cursor: default;
@@ -2478,7 +2500,7 @@
           <div style="font-family:monospace; font-size:12px; color:var(--text); word-break:break-all; user-select:text !important; -webkit-user-select:text !important;">
             <span style="color:var(--text-dim); margin-right:6px;">#${idx + 1}</span>${escapeHtml(hwid)}
           </div>
-          <button class="btn btn-sm btn-ghost" style="padding:4px 8px; font-size:11px; flex-shrink:0;" onclick="copyToClipboard('${escapeHtml(hwid)}')">📋 複製</button>
+          <button type="button" class="btn btn-sm btn-ghost" style="padding:4px 8px; font-size:11px; flex-shrink:0; outline:none;" onclick="copyToClipboard('${escapeHtml(hwid)}', this)">📋 複製</button>
         </div>
       `).join("");
     }
@@ -3042,8 +3064,44 @@
     showToast("📋 已複製 C# 初始化代碼！");
   }
 
-  function copyToClipboard(text) {
-    navigator.clipboard.writeText(text);
+  async function copyToClipboard(text, btnEl = null) {
+    let success = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        success = true;
+      } catch (e) {
+        success = false;
+      }
+    }
+    if (!success) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        textarea.style.top = "-9999px";
+        textarea.setAttribute("readonly", "");
+        document.body.appendChild(textarea);
+        textarea.select();
+        success = document.execCommand("copy");
+        document.body.removeChild(textarea);
+      } catch (err) {
+        console.warn("execCommand copy error:", err);
+      }
+    }
+
+    if (btnEl) {
+      const origText = btnEl.innerHTML;
+      btnEl.innerHTML = "✅ 已複製";
+      btnEl.style.color = "var(--green)";
+      btnEl.style.borderColor = "var(--green)";
+      setTimeout(() => {
+        btnEl.innerHTML = origText;
+        btnEl.style.color = "";
+        btnEl.style.borderColor = "";
+      }, 1400);
+    }
     showToast("📋 已複製至剪貼簿！");
   }
 
