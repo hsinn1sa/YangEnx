@@ -2007,6 +2007,49 @@ def get_bucket_file_size_limit() -> int:
     return 0
 
 
+def upload_to_github_release(local_path: str, asset_name: str, tag: str = "latest-assets") -> Optional[str]:
+    """若環境變數有設定 GITHUB_TOKEN，直接上傳至 GitHub Releases（單檔上限 2GB），回傳下載網址；未設定則回傳 None。"""
+    token = os.getenv("GITHUB_TOKEN", "").strip()
+    if not token:
+        return None
+    repo = os.getenv("GITHUB_REPO", "hsinn1sa/YangEnx").strip()
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    try:
+        with httpx.Client(timeout=120.0) as client:
+            rel_resp = client.get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", headers=headers)
+            if rel_resp.status_code == 404:
+                rel_resp = client.post(
+                    f"https://api.github.com/repos/{repo}/releases",
+                    headers=headers,
+                    json={"tag_name": tag, "name": "Latest Client & Internal Assets", "body": "Auto-uploaded by YangEnx Admin"},
+                )
+            if rel_resp.status_code not in (200, 201):
+                raise HTTPException(status_code=500, detail=f"GitHub Release 建立/讀取失敗 ({rel_resp.status_code}): {rel_resp.text}")
+            rel_data = rel_resp.json()
+            release_id = rel_data["id"]
+
+            # 若已有同名檔案先刪除，才能覆蓋上傳
+            for asset in rel_data.get("assets", []):
+                if asset.get("name") == asset_name:
+                    client.delete(f"https://api.github.com/repos/{repo}/releases/assets/{asset['id']}", headers=headers)
+
+            upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={asset_name}"
+            up_headers = {**headers, "Content-Type": "application/octet-stream"}
+            with open(local_path, "rb") as f:
+                up_resp = client.post(upload_url, headers=up_headers, content=f.read())
+            if up_resp.status_code not in (200, 201):
+                raise HTTPException(status_code=500, detail=f"GitHub Release 上傳失敗 ({up_resp.status_code}): {up_resp.text}")
+            return up_resp.json().get("browser_download_url")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"GitHub Release 上傳發生錯誤：{e}")
+
+
 def check_upload_size(file_size: int):
     """上傳前先比對 bucket 上限，給出「怎麼修」的訊息，而不是 Supabase 的原始 413。"""
     limit = get_bucket_file_size_limit()
@@ -2043,29 +2086,31 @@ async def upload_client_file(
     if file_size == 0:
         raise HTTPException(status_code=400, detail="檔案是空的，請重新選擇 Client.dll")
 
-    check_upload_size(file_size)
+    gh_url = upload_to_github_release(local_path, f"{app_id}_Client.dll")
+    if not gh_url:
+        check_upload_size(file_size)
 
-    ensure_bucket_exists()
-    try:
-        with open(local_path, "rb") as f:
-            supabase.storage.from_(BUCKET_NAME).upload(
-                path=f"{app_id}/Client.dll",
-                file=f,
-                file_options={"upsert": "true", "content-type": "application/octet-stream"}
+        ensure_bucket_exists()
+        try:
+            with open(local_path, "rb") as f:
+                supabase.storage.from_(BUCKET_NAME).upload(
+                    path=f"{app_id}/Client.dll",
+                    file=f,
+                    file_options={"upsert": "true", "content-type": "application/octet-stream"}
+                )
+        except Exception as e:
+            # [v2] 不再默默吞掉。Render 的 uploads/ 是暫存磁碟，重啟就會消失，
+            #      所以 Storage 失敗一定要讓管理者看到，而不是顯示「上傳成功」。
+            raise HTTPException(
+                status_code=500,
+                detail=f"檔案已寫入伺服器暫存，但上傳 Supabase Storage 失敗（重新部署後會消失）：{e}",
             )
-    except Exception as e:
-        # [v2] 不再默默吞掉。Render 的 uploads/ 是暫存磁碟，重啟就會消失，
-        #      所以 Storage 失敗一定要讓管理者看到，而不是顯示「上傳成功」。
-        raise HTTPException(
-            status_code=500,
-            detail=f"檔案已寫入伺服器暫存，但上傳 Supabase Storage 失敗（重新部署後會消失）：{e}",
-        )
 
-    if _storage_file_size(app_id, "Client.dll") <= 0:
-        raise HTTPException(
-            status_code=500,
-            detail="上傳後在 Supabase Storage 找不到 Client.dll。請確認 bucket 權限，或改用 Supabase 後台直接上傳。",
-        )
+        if _storage_file_size(app_id, "Client.dll") <= 0:
+            raise HTTPException(
+                status_code=500,
+                detail="上傳後在 Supabase Storage 找不到 Client.dll。請確認 bucket 權限，或改用 Supabase 後台直接上傳。",
+            )
 
     # [v2] 確認檔案真的進 Storage 之後，才更新版本號與說明
     settings_err = set_app_settings(app_id, settings["maintenance_mode"], settings["maintenance_message"], latest_version, update_changelog, settings.get("dynamic_payload", ""))
@@ -2298,27 +2343,29 @@ async def upload_internal_file(
     if file_size == 0:
         raise HTTPException(status_code=400, detail="檔案是空的，請重新選擇 YangEnx Internal.dll")
 
-    check_upload_size(file_size)
+    gh_url = upload_to_github_release(local_path, f"{app_id}_YangEnx_Internal.dll")
+    if not gh_url:
+        check_upload_size(file_size)
 
-    ensure_bucket_exists()
-    try:
-        with open(local_path, "rb") as f:
-            supabase.storage.from_(BUCKET_NAME).upload(
-                path=f"{app_id}/YangEnx Internal.dll",
-                file=f,
-                file_options={"upsert": "true", "content-type": "application/octet-stream"}
+        ensure_bucket_exists()
+        try:
+            with open(local_path, "rb") as f:
+                supabase.storage.from_(BUCKET_NAME).upload(
+                    path=f"{app_id}/YangEnx Internal.dll",
+                    file=f,
+                    file_options={"upsert": "true", "content-type": "application/octet-stream"}
+                )
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"檔案已寫入伺服器暫存，但上傳 Supabase Storage 失敗（重新部署後會消失）：{e}",
             )
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"檔案已寫入伺服器暫存，但上傳 Supabase Storage 失敗（重新部署後會消失）：{e}",
-        )
 
-    if _storage_file_size(app_id, "YangEnx Internal.dll") <= 0:
-        raise HTTPException(
-            status_code=500,
-            detail="上傳後在 Supabase Storage 找不到 YangEnx Internal.dll。請確認 bucket 權限，或改用 Supabase 後台直接上傳。",
-        )
+        if _storage_file_size(app_id, "YangEnx Internal.dll") <= 0:
+            raise HTTPException(
+                status_code=500,
+                detail="上傳後在 Supabase Storage 找不到 YangEnx Internal.dll。請確認 bucket 權限，或改用 Supabase 後台直接上傳。",
+            )
 
     settings_err = set_internal_settings(app_id, latest_version, update_changelog)
     if settings_err:
