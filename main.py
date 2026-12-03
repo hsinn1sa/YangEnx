@@ -2457,15 +2457,21 @@ def get_internal_public_info(app_secret: str = Query(...)):
     local_path = os.path.join(UPLOADS_DIR, f"{app_id}_YangEnx_Internal.dll")
     size = os.path.getsize(local_path) if os.path.exists(local_path) else 0
 
-    if size == 0 and supabase:
-        try:
-            res = supabase.storage.from_(BUCKET_NAME).list(app_id)
-            for item in res or []:
-                if item.get("name") == "YangEnx Internal.dll":
-                    size = item.get("metadata", {}).get("size", 1024) or 1024
-                    break
-        except Exception as e:
-            print(f"[Supabase Storage List Warning] {e}")
+    if size == 0:
+        gh_token = os.getenv("GITHUB_TOKEN", "").strip()
+        if gh_token:
+            try:
+                repo = os.getenv("GITHUB_REPO", "hsinn1sa/YangEnx").strip()
+                gh_headers = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
+                with httpx.Client(timeout=15.0) as client:
+                    rel_resp = client.get(f"https://api.github.com/repos/{repo}/releases/tags/latest-assets", headers=gh_headers)
+                    if rel_resp.status_code == 200:
+                        for asset in rel_resp.json().get("assets", []):
+                            if asset.get("name") == f"{app_id}_YangEnx_Internal.dll":
+                                size = asset.get("size", 0)
+                                break
+            except Exception as e:
+                print(f"[GitHub Release Info Warning] {e}")
 
     return {
         "status": "ok" if size > 0 else "no_file",
