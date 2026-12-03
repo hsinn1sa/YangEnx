@@ -2488,8 +2488,18 @@
     document.getElementById("hwid-modal-key").textContent = k.license_key;
     document.getElementById("hwid-modal-user").textContent = k.username;
 
-    // 解析綁定的 HWID（支援多台逗號隔開）
-    const hwidArray = k.hwid.split(",").map(h => h.trim()).filter(Boolean);
+    // 解析綁定的 HWID（支援 JSON 陣列格式或逗號隔開）
+    let hwidArray = [];
+    try {
+      const parsed = JSON.parse(k.hwid);
+      if (Array.isArray(parsed)) {
+        hwidArray = parsed.map(h => String(h).trim()).filter(Boolean);
+      } else {
+        hwidArray = [String(parsed).trim()].filter(Boolean);
+      }
+    } catch (e) {
+      hwidArray = String(k.hwid).split(",").map(h => h.replace(/^[\[\s"']+|[\]\s"']+$/g, "").trim()).filter(Boolean);
+    }
     document.getElementById("hwid-modal-count").textContent = `${hwidArray.length} / ${k.max_devices} 台`;
 
     const listContainer = document.getElementById("hwid-modal-list");
