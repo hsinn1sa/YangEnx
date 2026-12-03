@@ -2518,26 +2518,4 @@ def download_internal_file(
         except Exception as e:
             print(f"[GitHub Release Download Fallback Warning] {e}")
 
-    if supabase:
-        try:
-            data = supabase.storage.from_(BUCKET_NAME).download(f"{app_id}/YangEnx Internal.dll")
-            if data and isinstance(data, (bytes, bytearray)):
-                # 下載成功後自動快取到本機硬碟，供後續下載直接秒傳
-                try:
-                    os.makedirs(os.path.dirname(local_path), exist_ok=True)
-                    with open(local_path, "wb") as f:
-                        f.write(data)
-                except Exception:
-                    pass
-                return Response(
-                    content=data,
-                    media_type="application/octet-stream",
-                    headers={
-                        "Content-Disposition": 'attachment; filename="YangEnx Internal.dll"',
-                        "Content-Length": str(len(data))
-                    }
-                )
-        except Exception as e:
-            print(f"[Supabase Internal Download Error] {e}")
-
     raise HTTPException(status_code=404, detail="YangEnx Internal.dll file not uploaded yet")
