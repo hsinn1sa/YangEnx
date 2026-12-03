@@ -2499,6 +2499,25 @@ def download_internal_file(
     if os.path.exists(local_path):
         return FileResponse(local_path, filename="YangEnx Internal.dll", media_type="application/octet-stream")
 
+    # 若有設定 GITHUB_TOKEN，優先從 GitHub Releases 拉取最新版本並快取到本機
+    gh_token = os.getenv("GITHUB_TOKEN", "").strip()
+    if gh_token:
+        try:
+            repo = os.getenv("GITHUB_REPO", "hsinn1sa/YangEnx").strip()
+            gh_headers = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
+            with httpx.Client(timeout=120.0, follow_redirects=True) as client:
+                rel_resp = client.get(f"https://api.github.com/repos/{repo}/releases/tags/latest-assets", headers=gh_headers)
+                if rel_resp.status_code == 200:
+                    for asset in rel_resp.json().get("assets", []):
+                        if asset.get("name") == f"{app_id}_YangEnx_Internal.dll":
+                            dl_resp = client.get(asset["url"], headers={"Authorization": f"Bearer {gh_token}", "Accept": "application/octet-stream"})
+                            if dl_resp.status_code == 200 and dl_resp.content:
+                                with open(local_path, "wb") as f:
+                                    f.write(dl_resp.content)
+                                return FileResponse(local_path, filename="YangEnx Internal.dll", media_type="application/octet-stream")
+        except Exception as e:
+            print(f"[GitHub Release Download Fallback Warning] {e}")
+
     if supabase:
         try:
             data = supabase.storage.from_(BUCKET_NAME).download(f"{app_id}/YangEnx Internal.dll")
